@@ -1,36 +1,36 @@
 import type { Metadata } from "next";
 import { DeviceForm } from "@/components/device-form";
+import { PageIntro } from "@/components/page-intro";
+import { card, container } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Log a device",
   description:
-    "Record a retired or damaged school device: type, condition, quantity, and estimated value.",
+    "Photograph a retired device or enter its brand, model, and condition to see a demo resale range and nearby buyers.",
 };
 
 export default function LogPage() {
   return (
-    <div className="mx-auto grid max-w-6xl gap-12 px-5 py-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:py-16">
-      <div>
-        <p className="text-sm font-medium tracking-[0.16em] text-moss uppercase">
-          Inventory
-        </p>
-        <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-          Log a retired device
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
-          Write down what the school is done with. One row is one batch: a
-          type, a condition, how many, and what you think the batch is worth.
-        </p>
-        <DeviceForm />
+    <div className={`${container} py-12 lg:py-16`}>
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div>
+          <PageIntro
+            eyebrow="Inventory"
+            title="Log a retired device"
+            description="Add a photo or the details you know. Recharge returns a demo resale range and sample buyers around Menlo Park. Save the batch when the number looks right."
+          />
+          <DeviceForm />
+        </div>
+        <aside className={`${card} p-5 text-sm leading-relaxed text-muted lg:mt-28`}>
+          <p className="font-semibold text-ink">What this demo does</p>
+          <ul className="mt-3 list-disc space-y-2 pl-4">
+            <li>The photo is previewed here and is not uploaded.</li>
+            <li>Identify-from-photo reads the file name, not the image.</li>
+            <li>Prices follow simple type, brand, and condition rules.</li>
+            <li>Buyers are sample shops near Menlo Park and Palo Alto.</li>
+          </ul>
+        </aside>
       </div>
-      <aside className="h-fit rounded-3xl border border-line bg-card p-5 text-sm leading-relaxed text-muted lg:mt-28">
-        <p className="font-medium text-ink">What to include</p>
-        <ul className="mt-3 list-disc space-y-2 pl-4">
-          <li>Chargers count. A box of dead bricks is still inventory.</li>
-          <li>Condition is a guess. “For parts” is a useful answer.</li>
-          <li>Value can be zero if you only want it off the shelf.</li>
-        </ul>
-      </aside>
     </div>
   );
 }

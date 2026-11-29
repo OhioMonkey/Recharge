@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
+/* Primary green, neutral grays, one lime accent. Danger is for validation only. */
 :root {
-  --paper: #f3efe4;
-  --ink: #14241c;
-  --forest: #1c4d38;
-  --moss: #2f6b4f;
+  --paper: #f4f6f5;
+  --ink: #121816;
+  --forest: #0f5c3d;
+  --moss: #1a7a52;
   --lime: #d6f26a;
-  --clay: #c96a3c;
-  --card: #fffdf8;
-  --line: #d9d1c3;
-  --muted: #5c675f;
+  --card: #ffffff;
+  --line: #e3e7e4;
+  --muted: #5c6560;
+  --danger: #9f2c2c;
+  --danger-bg: #fdecec;
+  --forest-soft: #e7f5ee;
 }
 
 @theme inline {
@@ -18,10 +21,12 @@
   --color-forest: var(--forest);
   --color-moss: var(--moss);
   --color-lime: var(--lime);
-  --color-clay: var(--clay);
   --color-card: var(--card);
   --color-line: var(--line);
   --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-forest-soft: var(--forest-soft);
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-fraunces);
 }
@@ -34,4 +39,70 @@ body {
 ::selection {
   background: var(--lime);
   color: var(--ink);
+}
+
+.recharge-map.leaflet-container {
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #e6eee9;
+  font-family: inherit;
+}
+
+.recharge-map.leaflet-container img,
+.recharge-map.leaflet-container svg {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.recharge-pin-wrap {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.recharge-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 72px;
+  padding: 0 10px;
+  border: 2px solid #d6f26a;
+  border-radius: 999px;
+  background: #0f5c3d;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -10px rgba(15, 40, 28, 0.75);
+}
+
+.recharge-pin::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px 6px 0;
+  border-style: solid;
+  border-color: #0f5c3d transparent transparent;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  color: #121816;
+  box-shadow: 0 16px 40px -24px rgba(18, 24, 22, 0.55);
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.45;
+}
+
+.leaflet-popup-content p + p {
+  margin-top: 2px;
 }

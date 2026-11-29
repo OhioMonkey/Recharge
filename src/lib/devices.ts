@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/lib/format";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Device, NewDevice } from "@/lib/types";
 
@@ -45,6 +46,26 @@ function writeLocal(devices: Device[]) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
 }
 
+function clean(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed ? trimmed : null;
+}
+
+function composeNotes(input: NewDevice): string | null {
+  const user = input.notes?.trim() ?? "";
+  const identity = [clean(input.brand), clean(input.model)].filter(Boolean).join(" ");
+  const bits = [
+    identity,
+    clean(input.serial_number) ? `SN ${clean(input.serial_number)}` : "",
+    input.value_low != null && input.value_high != null
+      ? `Range ${formatCurrency(input.value_low)}–${formatCurrency(input.value_high)}`
+      : "",
+  ].filter(Boolean);
+  const meta = bits.join(" · ");
+  if (user && meta) return `${user}\n${meta}`;
+  return user || meta || null;
+}
+
 export function deviceSource(): "supabase" | "local" {
   return isSupabaseConfigured() ? "supabase" : "local";
 }
@@ -76,6 +97,11 @@ export async function addDevice(input: NewDevice): Promise<Device> {
       estimated_value: input.estimated_value,
       notes,
       created_at: new Date().toISOString(),
+      brand: clean(input.brand),
+      model: clean(input.model),
+      serial_number: clean(input.serial_number),
+      value_low: input.value_low ?? null,
+      value_high: input.value_high ?? null,
     };
     const devices = readLocal();
     writeLocal([device, ...devices]);
@@ -89,7 +115,7 @@ export async function addDevice(input: NewDevice): Promise<Device> {
       condition: input.condition,
       quantity: input.quantity,
       estimated_value: input.estimated_value,
-      notes,
+      notes: composeNotes({ ...input, notes }),
     })
     .select(DEVICE_COLUMNS)
     .single();
