@@ -18,10 +18,11 @@ import {
 } from "@/lib/buyers";
 import { formatCurrency, formatMiles } from "@/lib/format";
 
-function priceIcon(label: string) {
+function priceIcon(label: string, selected: boolean) {
+  const selectedClass = selected ? " is-selected" : "";
   return L.divIcon({
     className: "recharge-pin-wrap",
-    html: `<span class="recharge-pin">${label}</span>`,
+    html: `<span class="recharge-pin${selectedClass}">${label}</span>`,
     iconSize: [88, 36],
     iconAnchor: [44, 36],
     popupAnchor: [0, -32],
@@ -42,14 +43,22 @@ function FitBounds({ offers }: { offers: BuyerQuote[] }) {
   return null;
 }
 
-export default function BuyerMapCanvas({ offers }: { offers: BuyerQuote[] }) {
+export default function BuyerMapCanvas({
+  offers,
+  selectedId = null,
+  onSelect,
+}: {
+  offers: BuyerQuote[];
+  selectedId?: string | null;
+  onSelect?: (buyerId: string) => void;
+}) {
   const icons = useMemo(() => {
     const next = new Map<string, L.DivIcon>();
     for (const offer of offers) {
-      next.set(offer.buyer.id, priceIcon(formatCurrency(offer.payout)));
+      next.set(offer.buyer.id, priceIcon(formatCurrency(offer.payout), offer.buyer.id === selectedId));
     }
     return next;
-  }, [offers]);
+  }, [offers, selectedId]);
 
   return (
     <MapContainer
@@ -84,6 +93,13 @@ export default function BuyerMapCanvas({ offers }: { offers: BuyerQuote[] }) {
           position={[offer.buyer.lat, offer.buyer.lng]}
           icon={icons.get(offer.buyer.id)}
           title={`${offer.buyer.name}, ${formatCurrency(offer.payout)}`}
+          eventHandlers={
+            onSelect
+              ? {
+                  click: () => onSelect(offer.buyer.id),
+                }
+              : undefined
+          }
         >
           <Popup>
             <p className="font-semibold">{offer.buyer.name}</p>

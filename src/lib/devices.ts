@@ -60,6 +60,7 @@ function composeNotes(input: NewDevice): string | null {
     input.value_low != null && input.value_high != null
       ? `Range ${formatCurrency(input.value_low)}–${formatCurrency(input.value_high)}`
       : "",
+    input.estimated_year != null ? `Year ${input.estimated_year}` : "",
   ].filter(Boolean);
   const meta = bits.join(" · ");
   if (user && meta) return `${user}\n${meta}`;
@@ -102,6 +103,7 @@ export async function addDevice(input: NewDevice): Promise<Device> {
       serial_number: clean(input.serial_number),
       value_low: input.value_low ?? null,
       value_high: input.value_high ?? null,
+      estimated_year: input.estimated_year ?? null,
     };
     const devices = readLocal();
     writeLocal([device, ...devices]);

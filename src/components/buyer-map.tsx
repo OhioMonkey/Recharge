@@ -15,6 +15,14 @@ const BuyerMapCanvas = dynamic(() => import("@/components/buyer-map-canvas"), {
   ),
 });
 
-export function BuyerMap({ offers }: { offers: BuyerQuote[] }) {
-  return <BuyerMapCanvas offers={offers} />;
+export function BuyerMap({
+  offers,
+  selectedId,
+  onSelect,
+}: {
+  offers: BuyerQuote[];
+  selectedId?: string | null;
+  onSelect?: (buyerId: string) => void;
+}) {
+  return <BuyerMapCanvas offers={offers} selectedId={selectedId} onSelect={onSelect} />;
 }

@@ -8,8 +8,13 @@ import { btnPrimary, container, focusRing } from "@/components/ui";
 
 const LINKS = [
   { href: "/", label: "Home" },
-  { href: "/log", label: "Log a device" },
+  { href: "/log", label: "Log" },
+  { href: "/offers", label: "Offers" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/about", label: "About" },
+] as const;
+
+const MORE = [
   { href: "/matching", label: "Matching" },
   { href: "/revenue", label: "Revenue" },
 ] as const;
@@ -52,7 +57,7 @@ export function SiteHeader() {
         >
           <Logo markSize={34} />
         </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => {
             const active = pathname === link.href;
             return (
@@ -76,7 +81,7 @@ export function SiteHeader() {
         </nav>
         <button
           type="button"
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 md:hidden ${focusRing}`}
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 lg:hidden ${focusRing}`}
           aria-expanded={open}
           aria-controls="site-menu"
           onClick={toggleMenu}
@@ -89,10 +94,25 @@ export function SiteHeader() {
         <nav
           id="site-menu"
           aria-label="Mobile"
-          className="border-t border-line md:hidden"
+          className="border-t border-line lg:hidden"
         >
           <ul className={`${container} flex flex-col gap-1 py-3`}>
             {LINKS.map((link) => {
+              const active = pathname === link.href;
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`${navClass(active)} block`}
+                    onClick={closeMenu}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+            {MORE.map((link) => {
               const active = pathname === link.href;
               return (
                 <li key={link.href}>

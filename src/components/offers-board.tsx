@@ -1,0 +1,162 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
+import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { formatCurrency, formatWhen } from "@/lib/format";
+import { advanceOffer, listOffers, offerActionLabel, offerSource, offerStatusLabel } from "@/lib/offers";
+import { conditionLabel, type Offer } from "@/lib/types";
+
+function badgeClass(status: Offer["status"]): string {
+  switch (status) {
+    case "offered":
+      return "bg-forest-soft text-forest";
+    case "accepted":
+      return "bg-lime text-ink";
+    case "picked_up":
+      return "bg-moss text-white";
+    case "paid":
+      return "bg-forest text-lime";
+    default:
+      return "bg-paper text-ink ring-1 ring-line";
+  }
+}
+
+function offerTitle(offer: Offer): string {
+  const name = [offer.brand, offer.model].filter(Boolean).join(" ");
+  return name ? `${offer.device_type} · ${name}` : offer.device_type;
+}
+
+export function OffersBoard() {
+  const source = offerSource();
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listOffers()
+      .then((rows) => {
+        if (!cancelled) setOffers(rows);
+      })
+      .catch((caught: unknown) => {
+        if (cancelled) return;
+        setOffers([]);
+        setError(caught instanceof Error ? caught.message : "Could not load offers.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function advance(id: string) {
+    setPendingId(id);
+    setError(null);
+    try {
+      const updated = await advanceOffer(id);
+      setOffers((current) =>
+        (current ?? []).map((offer) => (offer.id === id ? updated : offer)),
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update that offer.");
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  if (offers === null) {
+    return (
+      <div className="mt-8 space-y-3" aria-busy="true">
+        <p className="sr-only">Loading offers</p>
+        {[0, 1].map((item) => (
+          <div key={item} className={`${card} h-28 animate-pulse motion-reduce:animate-none`} />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-8 space-y-4">
+      <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm leading-relaxed text-muted">
+        {source === "supabase"
+          ? "Offers are saved in Supabase. Buyer replies on this page are simulated for the demo."
+          : "Demo mode. Offers stay in this browser, and buyer replies are simulated."}{" "}
+        Accepted, picked up, and paid offers count toward dashboard revenue.
+      </p>
+
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {offers.length === 0 && !error ? (
+        <div className={`${card} px-6 py-14 text-center`}>
+          <div className="mx-auto w-fit">
+            <Logo wordmark={false} decorative markSize={48} />
+          </div>
+          <h2 className="mt-5 font-display text-2xl font-semibold text-ink">No offers yet</h2>
+          <p className="mx-auto mt-2 max-w-md text-muted">
+            Snap a device, pick a buyer, and request an offer. The status starts
+            at requested. You can walk it through to paid.
+          </p>
+          <Link href="/log" className={`${btnPrimary} mt-6`}>
+            Snap a photo
+          </Link>
+        </div>
+      ) : null}
+
+      {offers.length > 0 ? (
+        <ul className="space-y-3">
+          {offers.map((offer) => {
+            const action = offerActionLabel(offer.status);
+            const busy = pendingId === offer.id;
+            return (
+              <li key={offer.id} className={`${card} px-5 py-4`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{offerTitle(offer)}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {offer.quantity} · {conditionLabel(offer.condition)} · {offer.buyer_name}
+                    </p>
+                  </div>
+                  <p className="font-display text-2xl font-semibold tracking-tight text-forest tabular-nums">
+                    {formatCurrency(offer.payout)}
+                  </p>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass(offer.status)}`}
+                    >
+                      {offerStatusLabel(offer.status)}
+                    </span>
+                    <time dateTime={offer.updated_at} className="text-sm text-muted">
+                      Updated {formatWhen(offer.updated_at)}
+                    </time>
+                  </div>
+                  {action ? (
+                    <button
+                      type="button"
+                      className={btnSecondary}
+                      onClick={() => void advance(offer.id)}
+                      disabled={busy}
+                    >
+                      {busy ? "Updating…" : action}
+                    </button>
+                  ) : (
+                    <p className="text-sm text-muted">Paid. This payout is in dashboard revenue.</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

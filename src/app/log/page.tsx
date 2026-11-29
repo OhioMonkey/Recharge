@@ -6,7 +6,7 @@ import { card, container } from "@/components/ui";
 export const metadata: Metadata = {
   title: "Log a device",
   description:
-    "Photograph a retired device or enter its brand, model, and condition to see a demo resale range and nearby buyers.",
+    "Snap a photo of a retired device, see a demo resale range and the pounds kept out of the landfill, then request a buyer offer.",
 };
 
 export default function LogPage() {
@@ -16,18 +16,19 @@ export default function LogPage() {
         <div>
           <PageIntro
             eyebrow="Inventory"
-            title="Log a retired device"
-            description="Add a photo or the details you know. Recharge returns a demo resale range and sample buyers around Menlo Park. Save the batch when the number looks right."
+            title="Start with a photo."
+            description="Snap the device, or choose a picture. Recharge reads it when a vision model is available, then shows a demo dollar range, the pounds kept out of the landfill, and sample buyers. Correct anything that looks wrong."
           />
           <DeviceForm />
         </div>
         <aside className={`${card} p-5 text-sm leading-relaxed text-muted lg:mt-28`}>
-          <p className="font-semibold text-ink">What this demo does</p>
+          <p className="font-semibold text-ink">What you are looking at</p>
           <ul className="mt-3 list-disc space-y-2 pl-4">
-            <li>The photo is previewed here and is not uploaded.</li>
-            <li>Identify-from-photo reads the file name, not the image.</li>
-            <li>Prices follow simple type, brand, and condition rules.</li>
-            <li>Buyers are sample shops near Menlo Park and Palo Alto.</li>
+            <li>The photo is compressed to about 1 MB before upload.</li>
+            <li>No gateway key, or a failed call, becomes a demo estimate.</li>
+            <li>Prices follow type, brand, model, and condition rules.</li>
+            <li>Pounds and CO2e use typical weights, labeled as estimates.</li>
+            <li>Request offer saves the device and starts a status you can advance.</li>
           </ul>
         </aside>
       </div>
