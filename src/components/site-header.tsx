@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
+import { btnPrimary, container, focusRing } from "@/components/ui";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -11,24 +14,45 @@ const LINKS = [
   { href: "/revenue", label: "Revenue" },
 ] as const;
 
+function navClass(active: boolean) {
+  return active
+    ? `rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white ${focusRing}`
+    : `rounded-lg px-3 py-2 text-sm font-medium text-ink/80 hover:bg-ink/5 ${focusRing}`;
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+
+  function toggleMenu() {
+    setOpenPath(open ? null : pathname);
+  }
+
+  function closeMenu() {
+    setOpenPath(null);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenPath(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-        <Link href="/" className="flex items-center gap-3">
-          <span
-            className="grid h-9 w-9 place-items-center rounded-xl bg-forest text-lime"
-            aria-hidden="true"
-          >
-            <BatteryMark />
-          </span>
-          <span className="font-display text-xl leading-none font-semibold tracking-tight">
-            Recharge
-          </span>
+    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
+      <div className={`${container} flex items-center justify-between gap-4 py-3`}>
+        <Link
+          href="/"
+          aria-label="Recharge, home"
+          className={`rounded-lg ${focusRing}`}
+        >
+          <Logo markSize={34} />
         </Link>
-        <nav aria-label="Primary" className="flex flex-wrap items-center gap-1">
+        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {LINKS.map((link) => {
             const active = pathname === link.href;
             return (
@@ -36,36 +60,87 @@ export function SiteHeader() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "rounded-full bg-forest px-3 py-1.5 text-sm font-medium text-lime"
-                    : "rounded-full px-3 py-1.5 text-sm font-medium text-ink/80 hover:bg-ink/5"
-                }
+                className={navClass(active)}
               >
                 {link.label}
               </Link>
             );
           })}
+          <Link
+            href="/login"
+            aria-current={pathname === "/login" ? "page" : undefined}
+            className={`${btnPrimary} ml-2`}
+          >
+            Sign in
+          </Link>
         </nav>
+        <button
+          type="button"
+          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 md:hidden ${focusRing}`}
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={toggleMenu}
+        >
+          <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
+          <MenuIcon open={open} />
+        </button>
       </div>
+      {open ? (
+        <nav
+          id="site-menu"
+          aria-label="Mobile"
+          className="border-t border-line md:hidden"
+        >
+          <ul className={`${container} flex flex-col gap-1 py-3`}>
+            {LINKS.map((link) => {
+              const active = pathname === link.href;
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`${navClass(active)} block`}
+                    onClick={closeMenu}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="pt-2">
+              <Link
+                href="/login"
+                className={`${btnPrimary} w-full`}
+                onClick={closeMenu}
+              >
+                Sign in
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      ) : null}
     </header>
   );
 }
 
-function BatteryMark() {
+function MenuIcon({ open }: { open: boolean }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-      <rect
-        x="2"
-        y="5"
-        width="13"
-        height="10"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path d="M16 8h1.2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H16" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M5 10h3.2M8.2 8.4 6.4 12.2h2.4L7.2 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      {open ? (
+        <path
+          d="M5 5l10 10M15 5 5 15"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path
+          d="M3.5 6h13M3.5 10h13M3.5 14h13"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }

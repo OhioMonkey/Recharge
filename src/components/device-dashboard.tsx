@@ -2,9 +2,37 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
+import { btnPrimary, card } from "@/components/ui";
 import { deviceSource, listDevices } from "@/lib/devices";
-import { formatCurrency, formatWhen } from "@/lib/format";
+import { formatCurrency, formatRange, formatWhen } from "@/lib/format";
 import { conditionLabel, type Device } from "@/lib/types";
+
+function deviceTitle(device: Device): string {
+  const name = [device.brand, device.model]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+  return name ? `${device.device_type} · ${name}` : device.device_type;
+}
+
+function deviceMeta(device: Device): string {
+  const serial = device.serial_number?.trim();
+  return [
+    conditionLabel(device.condition),
+    serial ? `SN ${serial}` : null,
+    device.notes?.trim().replace(/\s+/g, " ") || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function deviceValue(device: Device): string {
+  if (device.value_low != null && device.value_high != null) {
+    return formatRange(device.value_low, device.value_high);
+  }
+  return formatCurrency(device.estimated_value);
+}
 
 export function DeviceDashboard() {
   const source = deviceSource();
@@ -33,86 +61,170 @@ export function DeviceDashboard() {
   const totalValue = rows.reduce((sum, device) => sum + device.estimated_value, 0);
   const totalUnits = rows.reduce((sum, device) => sum + device.quantity, 0);
 
+  if (devices === null) {
+    return (
+      <div className="mt-8 space-y-6" aria-busy="true">
+        <p className="sr-only">Loading devices</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((item) => (
+            <div
+              key={item}
+              className={`${card} h-28 animate-pulse motion-reduce:animate-none`}
+            />
+          ))}
+        </div>
+        <div className={`${card} h-48 animate-pulse motion-reduce:animate-none`} />
+      </div>
+    );
+  }
+
   return (
     <div className="mt-8 space-y-6">
-      <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
+      <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm leading-relaxed text-muted">
         {source === "supabase"
           ? "Connected to Supabase. New devices are saved to the devices table."
           : "Demo mode. Supabase is not configured, so devices stay in this browser."}
       </p>
 
       <dl className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Logged entries" value={devices === null ? "—" : String(rows.length)} />
-        <Stat label="Devices" value={devices === null ? "—" : String(totalUnits)} />
+        <Stat label="Logged entries" value={String(rows.length)} />
+        <Stat label="Devices" value={String(totalUnits)} />
         <Stat
           label="Estimated value"
-          value={devices === null ? "—" : formatCurrency(totalValue)}
+          value={formatCurrency(totalValue)}
+          hint="Sum of range midpoints"
+          emphasis
         />
       </dl>
 
       {error ? (
-        <p role="alert" className="rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay">
+        <p
+          role="alert"
+          className="rounded-lg border border-danger/20 bg-danger-bg px-3 py-2 text-sm text-danger"
+        >
           {error}
         </p>
       ) : null}
 
-      {devices === null ? (
-        <p className="text-muted">Loading devices…</p>
-      ) : rows.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-line bg-card px-6 py-12 text-center">
-          <p className="font-display text-2xl font-semibold">Nothing logged yet.</p>
+      {rows.length === 0 && !error ? (
+        <div className={`${card} px-6 py-14 text-center`}>
+          <div className="mx-auto w-fit">
+            <Logo wordmark={false} decorative markSize={48} />
+          </div>
+          <h2 className="mt-5 font-display text-2xl font-semibold text-ink">
+            Nothing logged yet
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-muted">
             Add the first charger, laptop, or tablet the school is done with.
+            You will get a demo resale range before it hits this list.
           </p>
-          <Link
-            href="/log"
-            className="mt-6 inline-flex rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-lime hover:bg-moss"
-          >
+          <Link href="/log" className={`${btnPrimary} mt-6`}>
             Log a device
           </Link>
         </div>
-      ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
-          {rows.map((device) => (
-            <li
-              key={device.id}
-              className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1.4fr)_auto_auto] sm:items-center sm:gap-6"
-            >
-              <div className="min-w-0">
-                <p className="font-medium">{device.device_type}</p>
-                <p className="truncate text-sm text-muted">
-                  {conditionLabel(device.condition)}
-                  {device.notes ? ` · ${device.notes}` : ""}
+      ) : null}
+
+      {rows.length > 0 ? (
+        <>
+          <ul className="space-y-3 sm:hidden">
+            {rows.map((device) => (
+              <li key={device.id} className={`${card} px-4 py-4`}>
+                <p className="font-semibold text-ink">{deviceTitle(device)}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  {deviceMeta(device)}
                 </p>
-              </div>
-              <p className="text-sm text-ink">
-                <span className="text-muted">Qty </span>
-                {device.quantity}
-              </p>
-              <div className="text-left sm:text-right">
-                <p className="font-medium tabular-nums">
-                  {formatCurrency(device.estimated_value)}
-                </p>
-                <time
-                  dateTime={device.created_at}
-                  className="text-sm text-muted"
-                >
-                  {formatWhen(device.created_at)}
-                </time>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                <div className="mt-3 flex items-end justify-between gap-3 text-sm">
+                  <p>
+                    <span className="text-muted">Qty </span>
+                    <span className="font-medium tabular-nums">{device.quantity}</span>
+                  </p>
+                  <div className="text-right">
+                    <p className="font-semibold tabular-nums text-ink">
+                      {deviceValue(device)}
+                    </p>
+                    <time dateTime={device.created_at} className="text-muted">
+                      {formatWhen(device.created_at)}
+                    </time>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className={`${card} hidden overflow-x-auto sm:block`}>
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <caption className="sr-only">Logged devices</caption>
+              <thead className="border-b border-line text-muted">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Device
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Qty
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Value
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-medium">
+                    Logged
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((device) => (
+                  <tr key={device.id} className="border-b border-line last:border-0">
+                    <th scope="row" className="px-5 py-4 font-medium text-ink">
+                      <span className="block">{deviceTitle(device)}</span>
+                      <span className="mt-1 block font-normal text-muted">
+                        {deviceMeta(device)}
+                      </span>
+                    </th>
+                    <td className="px-4 py-4 tabular-nums">{device.quantity}</td>
+                    <td className="px-4 py-4 font-semibold tabular-nums">
+                      {deviceValue(device)}
+                    </td>
+                    <td className="px-5 py-4 text-muted">
+                      <time dateTime={device.created_at}>
+                        {formatWhen(device.created_at)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+  emphasis = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  emphasis?: boolean;
+}) {
+  if (emphasis) {
+    return (
+      <div className="rounded-2xl bg-forest px-5 py-4 text-white shadow-sm">
+        <dt className="text-sm text-white/80">{label}</dt>
+        <dd className="mt-2 font-display text-3xl font-semibold tracking-tight text-lime tabular-nums">
+          {value}
+        </dd>
+        {hint ? <p className="mt-1 text-xs text-white/90">{hint}</p> : null}
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-3xl border border-line bg-card px-5 py-4">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 font-display text-3xl font-semibold tabular-nums">
+    <div className={`${card} px-5 py-4`}>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink tabular-nums">
         {value}
       </dd>
     </div>

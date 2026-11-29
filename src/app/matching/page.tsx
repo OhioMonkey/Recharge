@@ -12,7 +12,7 @@ export default function MatchingPage() {
     <ComingSoon
       eyebrow="Refurbisher matching"
       title="Find someone nearby who wants the pile."
-      description="Coming soon. Recharge will match each logged device with local refurbishers and parts buyers, so a school can send retired tech to someone who will reuse it instead of hauling it to the landfill."
+      description="Live matching is coming soon. The device log already shows the shape of it: a demo resale range and sample buyers around Menlo Park, with distance and what each would pay."
     />
   );
 }

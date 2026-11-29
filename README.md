@@ -10,10 +10,13 @@ This repository is the first cut: a landing page, a device log, a dashboard with
 
 - [Next.js](https://nextjs.org) (App Router) with React and TypeScript
 - [Tailwind CSS](https://tailwindcss.com) for styling
-- [Supabase](https://supabase.com) (`@supabase/supabase-js`) for the `devices` table
+- [Supabase](https://supabase.com) (`@supabase/supabase-js`) for the `devices` table and optional email sign-in
+- [Leaflet](https://leafletjs.com/) and OpenStreetMap for the demo buyer map (no API key)
 - Ready to deploy on [Vercel](https://vercel.com) with `npm run build`
 
-If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, the app still runs. Devices are stored in the browser (`localStorage`) so the demo works without a Supabase project.
+If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, the app still runs. Devices are stored in the browser (`localStorage`) so the demo works without a Supabase project. `/login` uses those same variables for email sign-in and explains that accounts are not connected when they are missing.
+
+The log page can preview a device photo in the browser (it is never uploaded), suggest fields from the file name, and show a demo resale range plus sample buyers around Menlo Park. Pricing lives in `src/lib/valuation.ts` (`ValuationProvider`) and buyers in `src/lib/buyers.ts`, so a live API can replace the mocks later. Saving stores the midpoint of the range.
 
 ## Setup
 

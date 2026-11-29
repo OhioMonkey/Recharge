@@ -25,6 +25,11 @@ export type Device = {
   estimated_value: number;
   notes: string | null;
   created_at: string;
+  brand?: string | null;
+  model?: string | null;
+  serial_number?: string | null;
+  value_low?: number | null;
+  value_high?: number | null;
 };
 
 export type NewDevice = {
@@ -33,6 +38,11 @@ export type NewDevice = {
   quantity: number;
   estimated_value: number;
   notes?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  serial_number?: string | null;
+  value_low?: number | null;
+  value_high?: number | null;
 };
 
 export function conditionLabel(condition: string): string {
