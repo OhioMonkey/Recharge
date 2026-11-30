@@ -84,6 +84,34 @@ alter table public.offers
 
 create index if not exists offers_school_id_idx on public.offers (school_id);
 
+-- Rows logged before schools existed have a null school_id. The membership
+-- policies below hide those rows. Assign them to one school first, and add
+-- anyone who already has an auth user as a member so the log stays visible.
+do $$
+declare
+  legacy_school uuid;
+begin
+  if exists (select 1 from public.devices where school_id is null)
+     or exists (select 1 from public.offers where school_id is null) then
+    insert into public.schools (name)
+    values ('Existing school inventory')
+    returning id into legacy_school;
+
+    update public.devices
+    set school_id = legacy_school
+    where school_id is null;
+
+    update public.offers
+    set school_id = legacy_school
+    where school_id is null;
+
+    insert into public.school_members (school_id, user_id, role)
+    select legacy_school, users.id, 'admin'
+    from auth.users as users
+    on conflict (school_id, user_id) do nothing;
+  end if;
+end $$;
+
 drop policy if exists devices_public_select on public.devices;
 drop policy if exists devices_public_insert on public.devices;
 drop policy if exists offers_public_select on public.offers;
