@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s · Recharge",
   },
   description:
-    "Turn your school's dead tech into dollars, not landfill. Log retired devices, match them with local refurbishers, and see what used to be thrown out.",
+    "Turn your school's dead tech into dollars, not landfill. Snap a device, see the pounds kept out of the waste stream, and request a buyer offer.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

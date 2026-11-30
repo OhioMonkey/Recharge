@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { btnPrimary, card } from "@/components/ui";
+import { ImpactChart } from "@/components/impact-chart";
 import { deviceSource, listDevices } from "@/lib/devices";
-import { formatCurrency, formatRange, formatWhen } from "@/lib/format";
-import { conditionLabel, type Device } from "@/lib/types";
+import { formatCo2e, formatCurrency, formatPounds, formatRange, formatWhen } from "@/lib/format";
+import { cumulativeImpact, summarizeImpact, type ImpactSummary } from "@/lib/impact";
+import { listOffers } from "@/lib/offers";
+import { conditionLabel, type Device, type Offer } from "@/lib/types";
 
 function deviceTitle(device: Device): string {
   const name = [device.brand, device.model]
@@ -20,6 +23,7 @@ function deviceMeta(device: Device): string {
   const serial = device.serial_number?.trim();
   return [
     conditionLabel(device.condition),
+    device.estimated_year ? `Around ${device.estimated_year}` : null,
     serial ? `SN ${serial}` : null,
     device.notes?.trim().replace(/\s+/g, " ") || null,
   ]
@@ -37,7 +41,9 @@ function deviceValue(device: Device): string {
 export function DeviceDashboard() {
   const source = deviceSource();
   const [devices, setDevices] = useState<Device[] | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [offerNote, setOfferNote] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,9 +54,14 @@ export function DeviceDashboard() {
       .catch((caught: unknown) => {
         if (cancelled) return;
         setDevices([]);
-        setError(
-          caught instanceof Error ? caught.message : "Could not load devices.",
-        );
+        setError(caught instanceof Error ? caught.message : "Could not load devices.");
+      });
+    listOffers()
+      .then((rows) => {
+        if (!cancelled) setOffers(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setOfferNote("Offers could not be loaded, so revenue may be incomplete.");
       });
     return () => {
       cancelled = true;
@@ -58,15 +69,15 @@ export function DeviceDashboard() {
   }, []);
 
   const rows = devices ?? [];
-  const totalValue = rows.reduce((sum, device) => sum + device.estimated_value, 0);
-  const totalUnits = rows.reduce((sum, device) => sum + device.quantity, 0);
+  const impact: ImpactSummary = summarizeImpact(rows, offers);
+  const series = cumulativeImpact(rows);
 
   if (devices === null) {
     return (
       <div className="mt-8 space-y-6" aria-busy="true">
         <p className="sr-only">Loading devices</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((item) => (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => (
             <div
               key={item}
               className={`${card} h-28 animate-pulse motion-reduce:animate-none`}
@@ -86,16 +97,45 @@ export function DeviceDashboard() {
           : "Demo mode. Supabase is not configured, so devices stay in this browser."}
       </p>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Logged entries" value={String(rows.length)} />
-        <Stat label="Devices" value={String(totalUnits)} />
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
-          label="Estimated value"
-          value={formatCurrency(totalValue)}
-          hint="Sum of range midpoints"
+          label="Pounds diverted"
+          value={formatPounds(impact.pounds)}
+          hint="Typical weights. An estimate."
           emphasis
         />
+        <Stat
+          label="CO2e avoided"
+          value={formatCo2e(impact.co2eKg)}
+          hint="Reuse counts more than recycling."
+        />
+        <Stat
+          label="Revenue"
+          value={formatCurrency(impact.revenueDollars)}
+          hint={
+            impact.paidDollars > 0
+              ? `${formatCurrency(impact.paidDollars)} already marked paid`
+              : "Accepted, picked up, and paid offers"
+          }
+        />
+        <Stat
+          label="Estimated value"
+          value={formatCurrency(impact.estimatedDollars)}
+          hint="Sum of range midpoints"
+        />
       </dl>
+      <p className="text-sm leading-relaxed text-muted">
+        {impact.reusedUnits} devices counted for reuse, {impact.recycledUnits} for
+        recycling. Working condition is reuse. Damaged, parts, and unknown are
+        recycling. These are estimates, not a scale or a lab test.
+      </p>
+      {offerNote ? <p className="text-sm text-muted">{offerNote}</p> : null}
+      <div className={`${card} overflow-hidden`}>
+        <h2 className="px-5 pt-5 font-display text-xl font-semibold text-ink">
+          Pounds over time
+        </h2>
+        <ImpactChart points={series} />
+      </div>
 
       {error ? (
         <p
@@ -227,6 +267,7 @@ function Stat({
       <dd className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink tabular-nums">
         {value}
       </dd>
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

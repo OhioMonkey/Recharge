@@ -5,6 +5,10 @@ export type PhotoIdentification = {
   brand: string;
   model: string;
   condition: DeviceCondition | null;
+  estimatedYear: number | null;
+  /** Fraction from 0 to 1 when a vision model answered. Null for the demo fallback. */
+  confidence: number | null;
+  source: "model" | "demo";
   message: string;
 };
 
@@ -67,14 +71,17 @@ export function identifyFromPhoto(fileName: string): PhotoIdentification {
   const model = matchedType ? guessModel(fileName, deviceType, sample.model) : sample.model;
 
   const message = usedFileName
-    ? `Demo only. Suggested from the file name “${fileName}”, not from the photo. Nothing was uploaded.`
-    : "Demo only. The file name did not match a device, so this is a sample suggestion. The photo was not analyzed or uploaded.";
+    ? `Demo estimate. Suggested from the file name “${fileName}”, not from the photo.`
+    : "Demo estimate. The file name did not match a device, so this is a sample suggestion. The photo was not read by a model.";
 
   return {
     deviceType,
     brand,
     model,
     condition: conditionFromName(fileName),
+    estimatedYear: null,
+    confidence: null,
+    source: "demo",
     message,
   };
 }

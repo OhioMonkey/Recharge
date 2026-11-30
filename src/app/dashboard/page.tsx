@@ -6,16 +6,16 @@ import { container } from "@/components/ui";
 export const metadata: Metadata = {
   title: "Dashboard",
   description:
-    "See every device the school has logged, plus the count and total estimated value.",
+    "Pounds of e-waste diverted, estimated CO2e, reuse versus recycling, and revenue from accepted offers.",
 };
 
 export default function DashboardPage() {
   return (
     <div className={`${container} py-12 lg:py-16`}>
       <PageIntro
-        eyebrow="Inventory"
-        title="What the school has logged"
-        description="A running list of retired devices, with a count and the estimated value that would otherwise leave no paper trail."
+        eyebrow="Impact"
+        title="What this school has kept in play"
+        description="Pounds diverted, CO2e avoided, and dollars from accepted or paid offers. Weights and climate figures are estimates. The list underneath is the inventory those numbers come from."
       />
       <DeviceDashboard />
     </div>

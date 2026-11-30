@@ -1,0 +1,216 @@
+import { deviceSource } from "@/lib/devices";
+import { getSupabase } from "@/lib/supabase";
+import {
+  OFFER_STATUSES,
+  type NewOffer,
+  type Offer,
+  type OfferStatus,
+} from "@/lib/types";
+
+const STORAGE_KEY = "recharge.offers";
+
+const OFFER_COLUMNS =
+  "id, device_id, device_type, brand, model, condition, quantity, buyer_id, buyer_name, payout, estimated_value, status, notes, created_at, updated_at";
+
+type OfferRow = {
+  id: number | string;
+  device_id: string | null;
+  device_type: string;
+  brand: string | null;
+  model: string | null;
+  condition: string;
+  quantity: number;
+  buyer_id: string;
+  buyer_name: string;
+  payout: number | string;
+  estimated_value: number | string;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const NEXT_STATUS: Record<OfferStatus, OfferStatus | null> = {
+  requested: "offered",
+  offered: "accepted",
+  accepted: "picked_up",
+  picked_up: "paid",
+  paid: null,
+};
+
+export function offerSource(): "supabase" | "local" {
+  return deviceSource();
+}
+
+export function nextOfferStatus(status: OfferStatus): OfferStatus | null {
+  return NEXT_STATUS[status];
+}
+
+export function offerStatusLabel(status: string): string {
+  switch (status) {
+    case "requested":
+      return "Requested";
+    case "offered":
+      return "Offered";
+    case "accepted":
+      return "Accepted";
+    case "picked_up":
+      return "Picked up";
+    case "paid":
+      return "Paid";
+    default:
+      return status;
+  }
+}
+
+export function offerActionLabel(status: OfferStatus): string | null {
+  switch (status) {
+    case "requested":
+      return "Simulate buyer response";
+    case "offered":
+      return "Accept offer";
+    case "accepted":
+      return "Mark picked up";
+    case "picked_up":
+      return "Mark paid";
+    default:
+      return null;
+  }
+}
+
+export function isOfferStatus(value: string): value is OfferStatus {
+  return (OFFER_STATUSES as readonly string[]).includes(value);
+}
+
+function clean(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed ? trimmed : null;
+}
+
+function toOffer(row: OfferRow): Offer {
+  const status = isOfferStatus(row.status) ? row.status : "requested";
+  return {
+    id: String(row.id),
+    device_id: row.device_id,
+    device_type: row.device_type,
+    brand: row.brand,
+    model: row.model,
+    condition: row.condition,
+    quantity: Number(row.quantity),
+    buyer_id: row.buyer_id,
+    buyer_name: row.buyer_name,
+    payout: Number(row.payout),
+    estimated_value: Number(row.estimated_value),
+    status,
+    notes: row.notes,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function readLocal(): Offer[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed as Offer[];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocal(offers: Offer[]) {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(offers));
+}
+
+export async function listOffers(): Promise<Offer[]> {
+  const supabase = getSupabase();
+  if (!supabase) {
+    return readLocal().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  const { data, error } = await supabase
+    .from("offers")
+    .select(OFFER_COLUMNS)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => toOffer(row));
+}
+
+export async function addOffer(input: NewOffer): Promise<Offer> {
+  const now = new Date().toISOString();
+  const supabase = getSupabase();
+  const record = {
+    device_id: input.device_id ?? null,
+    device_type: input.device_type.trim(),
+    brand: clean(input.brand),
+    model: clean(input.model),
+    condition: input.condition,
+    quantity: input.quantity,
+    buyer_id: input.buyer_id,
+    buyer_name: input.buyer_name,
+    payout: input.payout,
+    estimated_value: input.estimated_value,
+    status: "requested" as const,
+    notes: clean(input.notes),
+  };
+
+  if (!supabase) {
+    const offer: Offer = {
+      ...record,
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    };
+    writeLocal([offer, ...readLocal()]);
+    return offer;
+  }
+
+  const { data, error } = await supabase
+    .from("offers")
+    .insert(record)
+    .select(OFFER_COLUMNS)
+    .single();
+
+  if (error) throw new Error(error.message);
+  return toOffer(data);
+}
+
+export async function advanceOffer(id: string): Promise<Offer> {
+  const supabase = getSupabase();
+
+  if (!supabase) {
+    const offers = readLocal();
+    const current = offers.find((offer) => offer.id === id);
+    if (!current) throw new Error("That offer is no longer in this browser.");
+    const next = nextOfferStatus(current.status);
+    if (!next) throw new Error("This offer is already paid.");
+    const updated: Offer = { ...current, status: next, updated_at: new Date().toISOString() };
+    writeLocal(offers.map((offer) => (offer.id === id ? updated : offer)));
+    return updated;
+  }
+
+  const { data: current, error } = await supabase
+    .from("offers")
+    .select(OFFER_COLUMNS)
+    .eq("id", id)
+    .single();
+
+  if (error) throw new Error(error.message);
+  const offer = toOffer(current);
+  const next = nextOfferStatus(offer.status);
+  if (!next) throw new Error("This offer is already paid.");
+
+  const { data, error: updateError } = await supabase
+    .from("offers")
+    .update({ status: next, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select(OFFER_COLUMNS)
+    .single();
+
+  if (updateError) throw new Error(updateError.message);
+  return toOffer(data);
+}

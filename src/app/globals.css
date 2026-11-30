@@ -106,3 +106,102 @@ body {
 .leaflet-popup-content p + p {
   margin-top: 2px;
 }
+
+.recharge-pin.is-selected {
+  background: #d6f26a;
+  color: #121816;
+  border-color: #0f5c3d;
+}
+
+.recharge-pin.is-selected::after {
+  border-color: #d6f26a transparent transparent;
+}
+
+@keyframes recharge-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes recharge-scan {
+  from {
+    transform: translateY(-30%);
+  }
+  to {
+    transform: translateY(280%);
+  }
+}
+
+@keyframes recharge-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.recharge-rise {
+  animation: recharge-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.recharge-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 28%;
+  background: linear-gradient(to bottom, transparent, rgba(214, 242, 106, 0.75), transparent);
+  animation: recharge-scan 1.35s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.recharge-marquee {
+  display: flex;
+  width: max-content;
+  animation: recharge-marquee 56s linear infinite;
+}
+
+.recharge-marquee-window:hover .recharge-marquee,
+.recharge-marquee-window:focus-within .recharge-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recharge-rise,
+  .recharge-scan-line,
+  .recharge-marquee {
+    animation: none;
+  }
+
+  .recharge-scan-line {
+    top: 38%;
+  }
+
+  .recharge-marquee {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .recharge-marquee-clone {
+    display: none;
+  }
+
+  .recharge-marquee-set {
+    width: min(100%, 72rem);
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-right: 0;
+    margin-inline: auto;
+  }
+
+  .recharge-marquee-window {
+    overflow: visible;
+  }
+}

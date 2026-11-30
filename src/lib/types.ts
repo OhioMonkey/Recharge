@@ -28,6 +28,7 @@ export type Device = {
   brand?: string | null;
   model?: string | null;
   serial_number?: string | null;
+  estimated_year?: number | null;
   value_low?: number | null;
   value_high?: number | null;
 };
@@ -41,8 +42,51 @@ export type NewDevice = {
   brand?: string | null;
   model?: string | null;
   serial_number?: string | null;
+  estimated_year?: number | null;
   value_low?: number | null;
   value_high?: number | null;
+};
+
+export const OFFER_STATUSES = [
+  "requested",
+  "offered",
+  "accepted",
+  "picked_up",
+  "paid",
+] as const;
+
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+export type Offer = {
+  id: string;
+  device_id: string | null;
+  device_type: string;
+  brand: string | null;
+  model: string | null;
+  condition: string;
+  quantity: number;
+  buyer_id: string;
+  buyer_name: string;
+  payout: number;
+  estimated_value: number;
+  status: OfferStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type NewOffer = {
+  device_id?: string | null;
+  device_type: string;
+  brand?: string | null;
+  model?: string | null;
+  condition: string;
+  quantity: number;
+  buyer_id: string;
+  buyer_name: string;
+  payout: number;
+  estimated_value: number;
+  notes?: string | null;
 };
 
 export function conditionLabel(condition: string): string {

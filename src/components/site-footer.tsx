@@ -4,7 +4,9 @@ import { container, focusRing } from "@/components/ui";
 
 const LINKS = [
   { href: "/log", label: "Log a device" },
+  { href: "/offers", label: "Offers" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/about", label: "About" },
   { href: "/matching", label: "Matching" },
   { href: "/revenue", label: "Revenue" },
   { href: "/login", label: "Sign in" },
@@ -19,7 +21,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <Logo markSize={28} textClassName="text-lg" />
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            School e-waste, logged and priced instead of dumped.
+            A world where no school device ends up in a landfill.
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">

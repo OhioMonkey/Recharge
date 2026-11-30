@@ -2,25 +2,32 @@
 
 Turn your school's dead tech into dollars, not landfill.
 
-Recharge is a starter for Arbiter Hacks V1, on the Rethinking Waste track. Schools log retired or damaged devices — chargers, laptops, tablets, and the rest — so that pile can be matched with local refurbishers or parts buyers instead of disappearing into e-waste. The goal is revenue from disposal, plus a record of what was thrown out.
+Recharge is a hackathon entry for Arbiter Hacks V1, on the Rethinking Waste track. Schools snap a retired device, see a demo resale range and the pounds it keeps out of a landfill, then request an offer from a sample buyer. The point is reuse, a little revenue, and a record of what used to be thrown out.
 
-This repository is the first cut: a landing page, a device log, a dashboard with totals, and placeholder pages for refurbisher matching and revenue tracking.
+## What you can do
+
+- Snap a photo (`accept="image/*"` and `capture="environment"` on a phone). The picture is resized in the browser and kept under about 1 MB.
+- Identify the device with a vision model through the Vercel AI Gateway. The result fills in type, brand, model, estimated year, condition, and confidence so a person can correct it.
+- If `AI_GATEWAY_API_KEY` is missing locally, or the call fails, the app uses the file-name identifier and labels the result a demo estimate.
+- See a demo dollar range, a typical weight kept out of the landfill, and the school's running pounds, CO2e, and value.
+- Pick a sample buyer on the list or the map and request an offer. Status moves requested → offered → accepted → picked up → paid. Buyer replies are simulated.
+- Read the impact dashboard: pounds diverted, CO2e avoided, devices counted for reuse versus recycling, revenue from accepted and paid offers, and a simple chart over time.
+
+Weights, CO2e, and prices are estimates. The [about page](src/app/about/page.tsx) cites the method.
 
 ## Tech stack
 
 - [Next.js](https://nextjs.org) (App Router) with React and TypeScript
-- [Tailwind CSS](https://tailwindcss.com) for styling
-- [Supabase](https://supabase.com) (`@supabase/supabase-js`) for the `devices` table and optional email sign-in
+- [Tailwind CSS](https://tailwindcss.com)
+- [Vercel AI SDK](https://ai-sdk.dev) (`ai`) and [Zod](https://zod.dev). Structured photo output uses `generateText` with `Output.object()`, which is the current structured-output API. The gateway model string defaults to `google/gemini-2.5-flash`.
+- [Supabase](https://supabase.com) for `devices` and `offers`, with a browser fallback
 - [Leaflet](https://leafletjs.com/) and OpenStreetMap for the demo buyer map (no API key)
-- Ready to deploy on [Vercel](https://vercel.com) with `npm run build`
 
-If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, the app still runs. Devices are stored in the browser (`localStorage`) so the demo works without a Supabase project. `/login` uses those same variables for email sign-in and explains that accounts are not connected when they are missing.
-
-The log page can preview a device photo in the browser (it is never uploaded), suggest fields from the file name, and show a demo resale range plus sample buyers around Menlo Park. Pricing lives in `src/lib/valuation.ts` (`ValuationProvider`) and buyers in `src/lib/buyers.ts`, so a live API can replace the mocks later. Saving stores the midpoint of the range.
+If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, devices and offers stay in `localStorage`.
 
 ## Setup
 
-Requirements: Node.js 20.9 or newer.
+Requirements: Node.js 20.9 or newer. The AI SDK itself asks for Node.js 22 or newer when the identify route runs.
 
 ```bash
 npm install
@@ -30,25 +37,32 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). You can leave `.env.local` as placeholders and use the in-browser store.
 
-To save devices in Supabase:
+### Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run [`supabase/migrations/20261129230000_create_devices.sql`](supabase/migrations/20261129230000_create_devices.sql). That file creates `devices` (`id`, `device_type`, `condition`, `quantity`, `estimated_value`, `notes`, `created_at`), enables row level security, and grants read and insert to the anon key.
-3. In Project Settings → API, copy the project URL and the anon (public) key into `.env.local`:
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
-
+2. In the SQL editor, run [`supabase/migrations/20261129230000_create_devices.sql`](supabase/migrations/20261129230000_create_devices.sql) and then [`supabase/migrations/20261129233000_create_offers.sql`](supabase/migrations/20261129233000_create_offers.sql).
+3. Copy the project URL and the anon key into `.env.local`.
 4. Restart `npm run dev`.
 
-The starter policies let anyone with the anon key read and insert rows. That is enough for a hackathon demo. Add school accounts and tighten the policies before storing real inventory.
+The demo policies let anyone with the anon key read and write these rows. Add school accounts and tighten the policies before storing real inventory. Offers need the `update` policy so status can advance.
+
+### Photo identification
+
+```bash
+# optional, local only
+AI_GATEWAY_API_KEY=your-gateway-key
+# optional override
+AI_GATEWAY_MODEL=google/gemini-2.5-flash
+```
+
+On Vercel, the AI Gateway authenticates with OIDC and `AI_GATEWAY_API_KEY` is not required. Do not commit either secret.
 
 ## Deploy to Vercel
 
-Import this repository in Vercel. The framework preset is Next.js, and `npm run build` needs no extra config. Add the same two `NEXT_PUBLIC_` variables in the project settings if you want the deployed app to use Supabase. Without them, each visitor gets the browser fallback.
+Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. OIDC covers the gateway in production.
 
-## AI tools
+## AI use
 
-AI coding tools were used to help build this starter.
+The product calls a vision model, through the Vercel AI Gateway, to guess what is in a device photo. That guess is shown for correction and labeled a demo estimate when the model is not used. Prices, buyer responses, weights, and CO2e are rules and published averages, not model output.
+
+AI coding tools were used to help build this app.
