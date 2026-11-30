@@ -25,7 +25,7 @@ export default function LogPage() {
           <p className="font-semibold text-ink">What you are looking at</p>
           <ul className="mt-3 list-disc space-y-2 pl-4">
             <li>The photo is compressed to about 1 MB before upload.</li>
-            <li>No gateway key, or a failed call, becomes a demo estimate.</li>
+            <li>If the photo cannot be read, you get a labeled sample estimate and correct the type, brand, and condition.</li>
             <li>Prices follow type, brand, model, and condition rules.</li>
             <li>Pounds and CO2e use typical weights, labeled as estimates.</li>
             <li>Request offer saves the device and starts a status you can advance.</li>

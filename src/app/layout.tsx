@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${fraunces.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-paper font-sans text-ink">
+      <body className="flex min-h-full min-w-0 flex-col bg-paper font-sans text-ink">
         <a
           href="#content"
           className="absolute left-4 top-4 z-50 -translate-y-24 rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-ink focus:translate-y-0"
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <SiteHeader />
-        <main id="content" className="flex-1">
+        <main id="content" className="min-w-0 flex-1">
           {children}
         </main>
         <SiteFooter />

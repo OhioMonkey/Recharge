@@ -1,5 +1,8 @@
 import { DEVICE_TYPES, type DeviceCondition } from "@/lib/types";
 
+/** Shown when a photo cannot be read and the file name does not name a device. */
+export const SAMPLE_ESTIMATE_LABEL = "Sample estimate – AI identification unavailable";
+
 export type PhotoIdentification = {
   deviceType: (typeof DEVICE_TYPES)[number];
   brand: string;
@@ -9,6 +12,11 @@ export type PhotoIdentification = {
   /** Fraction from 0 to 1 when a vision model answered. Null for the demo fallback. */
   confidence: number | null;
   source: "model" | "demo";
+  /**
+   * True when this is a generic sample. The file name did not confidently
+   * name a device, so brand and model stay empty.
+   */
+  uncertain: boolean;
   message: string;
 };
 
@@ -41,19 +49,6 @@ const BRAND_RULES: { pattern: RegExp; brand: string }[] = [
   { pattern: /microsoft|surface/i, brand: "Microsoft" },
 ];
 
-const SAMPLE: Record<
-  (typeof DEVICE_TYPES)[number],
-  { brand: string; model: string }
-> = {
-  Laptop: { brand: "Dell", model: "Chromebook 3100" },
-  Tablet: { brand: "Apple", model: "iPad (9th generation)" },
-  Phone: { brand: "Samsung", model: "Galaxy A14" },
-  Charger: { brand: "Dell", model: "65W USB-C charger" },
-  Monitor: { brand: "HP", model: "24mh" },
-  Keyboard: { brand: "Logitech", model: "K120" },
-  Other: { brand: "Dell", model: "Chromebook 3100" },
-};
-
 function conditionFromName(fileName: string): DeviceCondition | null {
   if (/parts|dead|water/i.test(fileName)) return "parts_only";
   if (/crack|broken|damage/i.test(fileName)) return "damaged";
@@ -61,36 +56,7 @@ function conditionFromName(fileName: string): DeviceCondition | null {
   return null;
 }
 
-export function identifyFromPhoto(fileName: string): PhotoIdentification {
-  const matchedType = TYPE_RULES.find((rule) => rule.pattern.test(fileName));
-  const matchedBrand = BRAND_RULES.find((rule) => rule.pattern.test(fileName));
-  const deviceType = matchedType?.deviceType ?? "Laptop";
-  const sample = SAMPLE[deviceType];
-  const usedFileName = Boolean(matchedType || matchedBrand);
-  const brand = matchedBrand?.brand ?? sample.brand;
-  const model = matchedType ? guessModel(fileName, deviceType, sample.model) : sample.model;
-
-  const message = usedFileName
-    ? `Demo estimate. Suggested from the file name “${fileName}”, not from the photo.`
-    : "Demo estimate. The file name did not match a device, so this is a sample suggestion. The photo was not read by a model.";
-
-  return {
-    deviceType,
-    brand,
-    model,
-    condition: conditionFromName(fileName),
-    estimatedYear: null,
-    confidence: null,
-    source: "demo",
-    message,
-  };
-}
-
-function guessModel(
-  fileName: string,
-  deviceType: (typeof DEVICE_TYPES)[number],
-  fallback: string,
-): string {
+function guessModel(fileName: string, deviceType: (typeof DEVICE_TYPES)[number]): string {
   const lower = fileName.toLowerCase();
   if (lower.includes("macbook")) return "MacBook Air";
   if (lower.includes("chromebook")) return "Chromebook 3100";
@@ -98,7 +64,47 @@ function guessModel(
   if (lower.includes("ipad")) return "iPad (9th generation)";
   if (lower.includes("iphone")) return "iPhone 11";
   if (deviceType === "Charger" && lower.includes("usb")) return "65W USB-C charger";
-  return fallback;
+  return "";
+}
+
+function uncertainSample(): PhotoIdentification {
+  return {
+    deviceType: "Other",
+    brand: "",
+    model: "",
+    condition: null,
+    estimatedYear: null,
+    confidence: null,
+    source: "demo",
+    uncertain: true,
+    message: `${SAMPLE_ESTIMATE_LABEL}. The photo was not read, and the file name did not name a device. Set the device type, brand, and condition. The range updates as you correct them.`,
+  };
+}
+
+/**
+ * Demo fallback used when the vision model is unavailable.
+ * A file name contributes a type, brand, or model only when that word is
+ * actually in the name. Otherwise the result is a generic sample — never a
+ * catalog device presented as a confident read.
+ */
+export function identifyFromPhoto(fileName: string): PhotoIdentification {
+  const matchedType = TYPE_RULES.find((rule) => rule.pattern.test(fileName));
+  if (!matchedType) return uncertainSample();
+
+  const matchedBrand = BRAND_RULES.find((rule) => rule.pattern.test(fileName));
+  const deviceType = matchedType.deviceType;
+
+  return {
+    deviceType,
+    brand: matchedBrand?.brand ?? "",
+    model: guessModel(fileName, deviceType),
+    condition: conditionFromName(fileName),
+    estimatedYear: null,
+    confidence: null,
+    source: "demo",
+    uncertain: false,
+    message: `Sample estimate from the file name “${fileName}”, not from the photo. Correct anything that looks wrong.`,
+  };
 }
 
 export const mockPhotoIdentifier: PhotoIdentifier = {

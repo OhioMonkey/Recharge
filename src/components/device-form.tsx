@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
@@ -10,12 +10,12 @@ import { preparePhoto } from "@/lib/compress-image";
 import { addDevice } from "@/lib/devices";
 import { formatPounds, formatRange } from "@/lib/format";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
-import { identifyFromPhoto, type PhotoIdentification } from "@/lib/identify";
+import { SAMPLE_ESTIMATE_LABEL, identifyFromPhoto, type PhotoIdentification } from "@/lib/identify";
 import { weightLbs } from "@/lib/impact";
 import { addOffer } from "@/lib/offers";
 import { claimStagedPhoto, parkStagedPhoto } from "@/lib/photo-handoff";
 import { DEVICE_CONDITIONS, DEVICE_TYPES } from "@/lib/types";
-import { estimateValue, KNOWN_BRANDS, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
+import { estimateValue, mockEstimate, KNOWN_BRANDS, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
@@ -78,7 +78,7 @@ export function DeviceForm() {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [identifyNote, setIdentifyNote] = useState<string | null>(null);
+  const [identification, setIdentification] = useState<PhotoIdentification | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [estimateStale, setEstimateStale] = useState(false);
@@ -90,11 +90,13 @@ export function DeviceForm() {
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestedName, setRequestedName] = useState<string | null>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
   const photoUrlRef = useRef<string | null>(null);
   const scanRef = useRef(0);
   const loggedRef = useRef<{ id: string; key: string } | null>(null);
+  const requestLock = useRef(false);
   const formRef = useRef(form);
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function DeviceForm() {
     scanRef.current += 1;
     setScanning(false);
     showPhoto(null);
-    setIdentifyNote(null);
+    setIdentification(null);
     if (fileRef.current) fileRef.current.value = "";
     if (libraryRef.current) libraryRef.current.value = "";
   }
@@ -154,7 +156,7 @@ export function DeviceForm() {
     void scanFile(file, () => false);
   }
 
-  async function publishEstimate(input: ValuationInput, scanId: number | null) {
+  const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
     const estimate = await estimateValue(input);
     const quotes = await quoteBuyers(input, estimate);
     if (scanId != null && scanRef.current !== scanId) return;
@@ -164,9 +166,10 @@ export function DeviceForm() {
       quotes.some((quote) => quote.buyer.id === current) ? current : null,
     );
     setRequestedName(null);
+    requestLock.current = false;
     setSaveError(null);
     setRequestError(null);
-  }
+  }, []);
 
   function applySuggestion(suggestion: PhotoIdentification, quantity: string) {
     const condition = suggestion.condition ?? "unknown";
@@ -180,7 +183,7 @@ export function DeviceForm() {
     };
     setForm(next);
     setErrors({});
-    setIdentifyNote(suggestion.message);
+    setIdentification(suggestion);
     return {
       deviceType: next.deviceType,
       brand: next.brand.trim(),
@@ -193,7 +196,7 @@ export function DeviceForm() {
   async function scanFile(file: File, cancelled: () => boolean) {
     const id = ++scanRef.current;
     setScanning(true);
-    setIdentifyNote(null);
+    setIdentification(null);
     setEstimateError(null);
     showPhoto(file);
     const started = performance.now();
@@ -239,6 +242,55 @@ export function DeviceForm() {
     // Claim the homepage photo once. A cancelled scan puts it back for the remount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const uncertain = identification?.uncertain === true;
+
+  useEffect(() => {
+    if (!uncertain) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    noteRef.current?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+    noteRef.current?.focus();
+  }, [uncertain, identification]);
+
+  useEffect(() => {
+    if (!uncertain || !result || !estimateStale || scanning || estimating) return;
+    if (!(DEVICE_TYPES as readonly string[]).includes(form.deviceType)) return;
+    if (!DEVICE_CONDITIONS.some((item) => item.value === form.condition)) return;
+    const quantity = Number(form.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) return;
+    const timer = window.setTimeout(() => {
+      void publishEstimate(
+        {
+          deviceType: form.deviceType,
+          brand: form.brand.trim(),
+          model: form.model.trim(),
+          condition: form.condition,
+          quantity,
+        },
+        null,
+      ).catch((caught: unknown) => {
+        setEstimateError(
+          caught instanceof Error ? caught.message : "Could not estimate this device.",
+        );
+      });
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [
+    uncertain,
+    result,
+    estimateStale,
+    scanning,
+    estimating,
+    form.deviceType,
+    form.brand,
+    form.model,
+    form.condition,
+    form.quantity,
+    publishEstimate,
+  ]);
 
   function parsedYear(): number | null | false {
     const raw = form.year.trim();
@@ -364,11 +416,14 @@ export function DeviceForm() {
   }
 
   async function onRequestOffer() {
+    if (requestLock.current || requestedName) return;
     if (!result || estimateStale || !selectedBuyerId) return;
     const quote = result.quotes.find((item) => item.buyer.id === selectedBuyerId);
     if (!quote) return;
     const parsed = validate();
     if (!parsed) return;
+    requestLock.current = true;
+    setRequestedName(quote.buyer.name);
     setRequesting(true);
     setRequestError(null);
     try {
@@ -390,8 +445,9 @@ export function DeviceForm() {
         estimated_value: result.estimate.midpoint,
         notes: form.notes,
       });
-      setRequestedName(quote.buyer.name);
     } catch (caught) {
+      requestLock.current = false;
+      setRequestedName(null);
       setRequestError(caught instanceof Error ? caught.message : "Could not request that offer.");
     } finally {
       setRequesting(false);
@@ -401,6 +457,7 @@ export function DeviceForm() {
   function reset() {
     scanRef.current += 1;
     loggedRef.current = null;
+    requestLock.current = false;
     setForm(EMPTY);
     setErrors({});
     setResult(null);
@@ -408,7 +465,7 @@ export function DeviceForm() {
     setEstimateError(null);
     setEstimateStale(false);
     setSaveError(null);
-    setIdentifyNote(null);
+    setIdentification(null);
     setScanning(false);
     setEstimating(false);
     setSelectedBuyerId(null);
@@ -421,6 +478,24 @@ export function DeviceForm() {
 
   if (saved) return <SaveSuccess saved={saved} onAnother={reset} />;
 
+  const samplePreview = identification?.uncertain
+    ? mockEstimate({
+        deviceType: (DEVICE_TYPES as readonly string[]).includes(form.deviceType)
+          ? form.deviceType
+          : "Other",
+        brand: form.brand.trim(),
+        model: form.model.trim(),
+        condition: DEVICE_CONDITIONS.some((item) => item.value === form.condition)
+          ? form.condition
+          : "unknown",
+        quantity: Math.max(1, Number(form.quantity) || 1),
+      })
+    : null;
+  const sampleBody =
+    identification?.uncertain && identification.message.startsWith(SAMPLE_ESTIMATE_LABEL)
+      ? identification.message.slice(SAMPLE_ESTIMATE_LABEL.length).replace(/^[\s.]+/, "")
+      : identification?.message;
+
   const fileClass = "sr-only";
 
   return (
@@ -432,8 +507,8 @@ export function DeviceForm() {
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             The fastest first step. On a phone this opens the camera. The picture is
-            compressed before anything is sent. If the model is unavailable, you still
-            get a demo estimate and can correct every field.
+            compressed before anything is sent. If the photo cannot be read, you get a
+            labeled sample estimate and can correct the type, brand, and condition.
           </p>
           {photoUrl ? (
             <div className="relative mt-5 aspect-[4/3] max-h-80 w-full overflow-hidden rounded-2xl border border-line bg-[#12382a]">
@@ -506,26 +581,59 @@ export function DeviceForm() {
               Kept under about 1 MB before upload.
             </p>
           )}
-          {identifyNote ? (
-            <p
+          {identification ? (
+            <div
+              ref={noteRef}
+              tabIndex={-1}
               role="status"
-              className="mt-3 rounded-lg border border-forest/15 bg-forest-soft px-3 py-2 text-sm text-ink"
+              className={
+                identification.uncertain
+                  ? "mt-3 scroll-mt-28 rounded-xl border border-[#c6de62] bg-lime/60 px-4 py-3 text-sm leading-relaxed text-ink outline-none"
+                  : "mt-3 scroll-mt-28 rounded-lg border border-forest/15 bg-forest-soft px-3 py-2 text-sm leading-relaxed text-ink outline-none"
+              }
             >
-              {identifyNote}
-            </p>
+              {identification.uncertain ? (
+                <>
+                  <p className="font-semibold">{SAMPLE_ESTIMATE_LABEL}</p>
+                  {sampleBody ? <p className="mt-1">{sampleBody}</p> : null}
+                  {samplePreview ? (
+                    <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+                      {formatRange(samplePreview.low, samplePreview.high)}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                identification.message
+              )}
+            </div>
           ) : null}
         </section>
 
-        <section aria-labelledby="details-heading" className={`${card} p-5 sm:p-6`}>
+        <section
+          id="correct-details"
+          aria-labelledby="details-heading"
+          className={`${card} scroll-mt-28 p-5 sm:p-6 ${identification?.uncertain ? "ring-2 ring-lime" : ""}`}
+        >
           <h2 id="details-heading" className="text-base font-semibold text-ink">
             Correct the details
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            A photo fills these in. Change anything that looks wrong. Type and
-            condition are required. The dollar range is still a demo estimate.
+            {identification?.uncertain
+              ? "Choose the device type, brand, and condition. This sample range updates as you correct them. Model, year, and notes are optional."
+              : "A photo fills these in. Change anything that looks wrong. Type and condition are required. The dollar range is still a demo estimate."}
           </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            <Field id="device_type" label="Device type" required error={errors.deviceType}>
+            <Field
+              id="device_type"
+              label="Device type"
+              required
+              error={errors.deviceType}
+              hint={
+                identification?.uncertain && form.deviceType === "Other"
+                  ? "Other is only a placeholder. It is not an identification."
+                  : undefined
+              }
+            >
               <select
                 id="device_type"
                 name="device_type"
@@ -533,7 +641,11 @@ export function DeviceForm() {
                 value={form.deviceType}
                 onChange={(event) => update("deviceType", event.target.value)}
                 aria-invalid={errors.deviceType ? true : undefined}
-                aria-describedby={describedBy("device_type", false, Boolean(errors.deviceType))}
+                aria-describedby={describedBy(
+                  "device_type",
+                  identification?.uncertain === true && form.deviceType === "Other",
+                  Boolean(errors.deviceType),
+                )}
                 className={inputClass(Boolean(errors.deviceType))}
               >
                 <option value="">Select a type</option>
@@ -711,6 +823,7 @@ export function DeviceForm() {
           requesting={requesting}
           requestError={requestError}
           requestedBuyerName={requestedName}
+          deferFocus={identification?.uncertain === true}
         />
       ) : null}
     </div>

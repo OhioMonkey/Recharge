@@ -70,25 +70,28 @@ export function ImpactChart({ points }: { points: ImpactPoint[] }) {
           );
         })}
       </svg>
-      <table className="sr-only">
-        <caption>Cumulative estimated pounds and logged value by day</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Pounds</th>
-            <th scope="col">Estimated value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point) => (
-            <tr key={point.isoDate}>
-              <th scope="row">{point.label}</th>
-              <td>{formatPounds(point.pounds)}</td>
-              <td>{formatCurrency(point.dollars)}</td>
+      {/* Clip the accessible table. sr-only on the table itself widens the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>Cumulative estimated pounds and logged value by day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Pounds</th>
+              <th scope="col">Estimated value</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.isoDate}>
+                <th scope="row">{point.label}</th>
+                <td>{formatPounds(point.pounds)}</td>
+                <td>{formatCurrency(point.dollars)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

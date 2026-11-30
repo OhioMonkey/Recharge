@@ -8,7 +8,8 @@ function isIdentification(value: unknown): value is PhotoIdentification {
     typeof record.brand === "string" &&
     typeof record.model === "string" &&
     (record.source === "model" || record.source === "demo") &&
-    typeof record.message === "string"
+    typeof record.message === "string" &&
+    (record.uncertain === undefined || typeof record.uncertain === "boolean")
   );
 }
 
@@ -25,7 +26,7 @@ export async function identifyPreparedPhoto(file: File, originalName: string): P
     if (!payload || typeof payload !== "object") return identifyFromPhoto(fallbackName);
     const identification = (payload as { identification?: unknown }).identification;
     if (!isIdentification(identification)) return identifyFromPhoto(fallbackName);
-    return identification;
+    return { ...identification, uncertain: identification.uncertain === true };
   } catch {
     return identifyFromPhoto(fallbackName);
   }

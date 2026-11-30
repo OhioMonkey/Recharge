@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { btnPrimary, describedBy, inputClass } from "@/components/ui";
+import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 type Errors = {
@@ -43,7 +44,7 @@ export function LoginForm() {
     if (!configured) {
       setMessageTone("info");
       setMessage(
-        "Sign-in is not connected. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable accounts. You can keep logging devices in this browser without an account.",
+        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
       );
       return;
     }
@@ -52,7 +53,7 @@ export function LoginForm() {
     if (!supabase) {
       setMessageTone("info");
       setMessage(
-        "Sign-in is not connected. The device log still works in this browser without an account.",
+        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
       );
       return;
     }
@@ -137,7 +138,7 @@ export function LoginForm() {
       <p className="text-sm leading-relaxed text-muted">
         {configured
           ? "This uses your Supabase project’s email and password sign-in."
-          : "Supabase is not configured in this environment, so sign-in stays on this page."}
+          : SAMPLE_MODE_NOTE}
       </p>
     </form>
   );

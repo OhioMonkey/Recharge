@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
+import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, card } from "@/components/ui";
 import { ImpactChart } from "@/components/impact-chart";
 import { deviceSource, listDevices } from "@/lib/devices";
 import { formatCo2e, formatCurrency, formatPounds, formatRange, formatWhen } from "@/lib/format";
 import { cumulativeImpact, summarizeImpact, type ImpactSummary } from "@/lib/impact";
 import { listOffers } from "@/lib/offers";
+import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
+import { SAMPLE_SCHOOL_NAME, containsSampleSchool, type SampleSchoolData } from "@/lib/sample-school";
 import { conditionLabel, type Device, type Offer } from "@/lib/types";
 
 function deviceTitle(device: Device): string {
@@ -45,6 +48,13 @@ export function DeviceDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [offerNote, setOfferNote] = useState<string | null>(null);
 
+  function applyStored(next: SampleSchoolData) {
+    setDevices(next.devices);
+    setOffers(next.offers);
+    setError(null);
+    setOfferNote(null);
+  }
+
   useEffect(() => {
     let cancelled = false;
     listDevices()
@@ -71,6 +81,13 @@ export function DeviceDashboard() {
   const rows = devices ?? [];
   const impact: ImpactSummary = summarizeImpact(rows, offers);
   const series = cumulativeImpact(rows);
+  const sampleLoaded = containsSampleSchool(rows, offers);
+  const banner =
+    source === "supabase"
+      ? "Connected to Supabase. New devices are saved to the devices table."
+      : sampleLoaded
+        ? `${SAMPLE_MODE_NOTE} These figures use fictional ${SAMPLE_SCHOOL_NAME} data.`
+        : SAMPLE_MODE_NOTE;
 
   if (devices === null) {
     return (
@@ -91,11 +108,12 @@ export function DeviceDashboard() {
 
   return (
     <div className="mt-8 space-y-6">
-      <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm leading-relaxed text-muted">
-        {source === "supabase"
-          ? "Connected to Supabase. New devices are saved to the devices table."
-          : "Demo mode. Supabase is not configured, so devices stay in this browser."}
-      </p>
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm leading-relaxed text-muted">{banner}</p>
+        {source === "local" && sampleLoaded ? (
+          <SampleSchoolActions intent="clear" onDone={applyStored} />
+        ) : null}
+      </div>
 
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
@@ -158,9 +176,19 @@ export function DeviceDashboard() {
             Add the first charger, laptop, or tablet the school is done with.
             You will get a demo resale range before it hits this list.
           </p>
-          <Link href="/log" className={`${btnPrimary} mt-6`}>
-            Log a device
-          </Link>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/log" className={btnPrimary}>
+              Log a device
+            </Link>
+            {source === "local" ? (
+              <SampleSchoolActions intent="load" onDone={applyStored} />
+            ) : null}
+          </div>
+          {source === "local" ? (
+            <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+              Loads six fictional devices and offers for {SAMPLE_SCHOOL_NAME}, stored only in this browser.
+            </p>
+          ) : null}
         </div>
       ) : null}
 

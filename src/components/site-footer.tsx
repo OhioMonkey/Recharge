@@ -39,7 +39,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className={`${container} py-4 text-sm text-muted`}>
-          Arbiter Hacks · Rethinking Waste
+          Rethinking school e-waste
         </p>
       </div>
     </footer>

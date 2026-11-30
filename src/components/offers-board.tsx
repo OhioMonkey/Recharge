@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
+import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, btnSecondary, card } from "@/components/ui";
 import { formatCurrency, formatWhen } from "@/lib/format";
 import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel } from "@/lib/offers";
+import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
+import { SAMPLE_SCHOOL_NAME, containsSampleSchool, type SampleSchoolData } from "@/lib/sample-school";
 import { conditionLabel, type Offer } from "@/lib/types";
 
 function badgeClass(status: Offer["status"]): string {
@@ -33,6 +36,11 @@ export function OffersBoard() {
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+
+  function applyStored(next: SampleSchoolData) {
+    setOffers(next.offers);
+    setError(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -87,12 +95,19 @@ export function OffersBoard() {
 
   return (
     <div className="mt-8 space-y-4">
-      <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm leading-relaxed text-muted">
-        {source === "supabase"
-          ? "Offers are saved in Supabase. Buyer replies on this page are simulated for the demo."
-          : "Demo mode. Offers stay in this browser, and buyer replies are simulated."}{" "}
-        Accepted, picked up, and paid offers count toward dashboard revenue.
-      </p>
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm leading-relaxed text-muted">
+          {source === "supabase"
+            ? "Offers are saved in Supabase. Buyer replies on this page are simulated."
+            : containsSampleSchool([], offers)
+              ? `${SAMPLE_MODE_NOTE} Buyer replies are simulated. These offers are fictional ${SAMPLE_SCHOOL_NAME} data.`
+              : `${SAMPLE_MODE_NOTE} Buyer replies are simulated.`}{" "}
+          Accepted, picked up, and paid offers count toward dashboard revenue.
+        </p>
+        {source === "local" && containsSampleSchool([], offers) ? (
+          <SampleSchoolActions intent="clear" onDone={applyStored} />
+        ) : null}
+      </div>
 
       {error ? (
         <p
@@ -113,9 +128,19 @@ export function OffersBoard() {
             Snap a device, pick a buyer, and request an offer. The status starts
             at requested. You can walk it through to paid.
           </p>
-          <Link href="/log" className={`${btnPrimary} mt-6`}>
-            Snap a photo
-          </Link>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/log" className={btnPrimary}>
+              Snap a photo
+            </Link>
+            {source === "local" ? (
+              <SampleSchoolActions intent="load" onDone={applyStored} />
+            ) : null}
+          </div>
+          {source === "local" ? (
+            <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+              Loads fictional offers across every status for {SAMPLE_SCHOOL_NAME}. Stored only in this browser.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
