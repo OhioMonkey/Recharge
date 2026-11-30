@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LoginForm } from "@/components/login-form";
 import { Logo } from "@/components/logo";
 import { card, container, focusRing } from "@/components/ui";
@@ -21,7 +22,9 @@ export default function LoginPage() {
           School accounts are optional. The device log works in this browser
           either way.
         </p>
-        <LoginForm />
+        <Suspense fallback={<p className="mt-6 text-sm text-muted">Loading sign-in…</p>}>
+          <LoginForm />
+        </Suspense>
         <p className="mt-6 border-t border-line pt-4 text-sm">
           <Link
             href="/"

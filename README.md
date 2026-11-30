@@ -8,12 +8,12 @@ A cart sits in a closet. The dollar is still a guess. Recharge turns one batch i
 
 No account and no API key.
 
-- Preview of this branch: [recharge-git-cursor-real-shops-and-photo-id-735f-deskside.vercel.app](https://recharge-git-cursor-real-shops-and-photo-id-735f-deskside.vercel.app)
+- Live site: [recharge-deskside.vercel.app](https://recharge-deskside.vercel.app)
 - Or locally: `npm install && npm run dev`, then open [http://localhost:3000](http://localhost:3000)
 
 Press **Try the demo batch**. One sample Chromebook photo opens the log and starts a stopwatch.
 
-1. Confirm the model and the condition. The dollar range updates when you change them.
+1. Confirm the model and the condition. A dollar range appears only when completed sales for that model are on file.
 2. Record that the device was wiped and student accounts were removed.
 3. Compare pickup listings. A listing is not a quote until a shop agrees to a price.
 4. Export the school record. The PDF and CSV leave serial numbers out. The clock stops.
@@ -23,10 +23,50 @@ The validation quote on the home page is blank on purpose. It stays empty until 
 ## How it works
 
 - A photo is compressed in the browser. With `AI_GATEWAY_API_KEY` or Vercel OIDC, a vision model suggests the type, brand, and model. Without a key, the form says so and uses the file name, marked uncertain.
-- Condition stays blank until a person chooses it. Year changes the estimate. An asset tag stays on the school record and is not shown to a shop.
+- Condition stays blank until a person chooses it. An asset tag stays on the school record and is not shown to a shop.
+- A resale range is the 25th, median, and 75th percentile of completed sales in `data/market/comps.json` for that model and condition, inside 90 days of the catalog date. The screen shows the count, the source link, and a price confidence of high, medium, or low. One or a few sales stay low confidence. If nothing matches, the screen says no sales are on file. It does not invent a dollar figure. Buyer offers are a separate list. Shop pins stay listings until that shop publishes a price.
+- Weight on the estimate is a manufacturer spec for one configuration, with the spec URL. If the model is not in the file, no batch weight is shown. The dashboard's pounds and CO2e stay labeled as projections.
 - Shop search uses OpenStreetMap (Overpass, then Nominatim). It needs no key. If the directory does not respond, the map says the shops are fictional samples.
 - A practice request never contacts a shop and never counts as money received. A signed-in school can download a quote request with no serial numbers and open a mail draft when the listing has an email.
 - The dashboard separates measured results (devices logged, verified reuse, net payout, time from photo to export) from projected pounds and CO2e.
+
+## Prices and weights
+
+The checked file is `data/market/comps.json`, with `fetched_at` of 2026-11-30.
+
+Resale comps, each a completed eBay listing whose sold day matches the page's "Last updated" day so the year is printed on the page, not guessed:
+
+- Dell Chromebook 3100, used, no charger, US $19.99 on 2026-10-22. https://www.ebay.com/itm/318925927874
+- ASUS Chromebook CX15, used, US $69.99 on 2026-10-09. https://www.ebay.com/itm/366706660229
+- Apple MacBook Air 13-inch M5, open box, US $1,250 on 2026-09-04. https://www.ebay.com/itm/137652366557
+
+No buyback page stated a price without a quote form, so that list is empty.
+
+Spec weights:
+
+- Dell Chromebook 3100 Wi-Fi, 2.85 lb. https://dl.dell.com/topicspdf/chromebook-11-3100-laptop_owners-manual3_en-us.pdf
+- Lenovo 100e Chromebook 2nd Gen, about 2.67 lb. https://psref.lenovo.com/syspool/Sys/PDF/Lenovo/Lenovo_100e_Chromebook_2nd_Gen/Lenovo_100e_Chromebook_2nd_Gen_Spec.pdf
+- iPad (9th generation) Wi-Fi, 1.07 lb. https://support.apple.com/en-us/111898
+- MacBook Air (M1, 2020), 2.8 lb. https://support.apple.com/en-us/111883
+
+Refresh with `node --experimental-strip-types scripts/refresh-market.mts`. If eBay or a spec page does not load, that record is left as it was. The script does not fill a gap with a made-up price.
+
+## Sign-in
+
+The email link returns to `/auth/callback`. That GET does not use the one-time code, because mail scanners open links. The person presses Finish sign-in, or enters the 6-digit code from the email. The code works when the link opens in another browser.
+
+On Vercel, set `NEXT_PUBLIC_SITE_URL` to `https://recharge-deskside.vercel.app` and `NEXT_PUBLIC_VERCEL_ENV` to `production` so a production build cannot email a localhost link.
+
+In the Supabase dashboard:
+
+1. Authentication → URL configuration → Site URL: `https://recharge-deskside.vercel.app`
+2. Redirect URLs, add `https://recharge-deskside.vercel.app/auth/callback` and `https://recharge-deskside.vercel.app/login`
+3. Authentication → Emails → Magic Link template. Include both the code and a link that does not depend on the browser that requested the email:
+
+```html
+<p>Enter this code: {{ .Token }}</p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
+```
 
 ## Impact
 

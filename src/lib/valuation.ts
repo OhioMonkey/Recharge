@@ -1,3 +1,4 @@
+import { quoteMarket, type MarketQuote } from "@/lib/market";
 import { conditionLabel } from "@/lib/types";
 
 export type ValuationInput = {
@@ -15,6 +16,8 @@ export type ValuationEstimate = {
   high: number;
   midpoint: number;
   summary: string;
+  /** Present when the range came from the checked sales file. Absent for the fictional sample school. */
+  market?: MarketQuote;
 };
 
 /** Swap this for a live pricing API without changing the form. */
@@ -132,6 +135,32 @@ export const mockValuationProvider: ValuationProvider = {
     return mockEstimate(input);
   },
 };
+
+/** Dollar range from checked sales only. No formula fills a missing model. */
+export function marketEstimate(input: ValuationInput, today?: string): ValuationEstimate {
+  const market = quoteMarket(
+    { brand: input.brand, model: input.model, condition: input.condition },
+    today,
+  );
+  const quantity = Math.max(1, Math.round(input.quantity) || 1);
+  if (market.median == null || market.low == null || market.high == null) {
+    return {
+      low: 0,
+      high: 0,
+      midpoint: 0,
+      summary: "No completed sales on file for this model and condition. A dollar range is not shown.",
+      market,
+    };
+  }
+  const scale = (value: number) => Math.round(value * quantity * 100) / 100;
+  return {
+    low: scale(market.low),
+    high: scale(market.high),
+    midpoint: scale(market.median),
+    summary: `Resale comps from ${market.resaleCount} completed sale${market.resaleCount === 1 ? "" : "s"} in the last ${market.windowDays} days. Price confidence is ${market.priceConfidence}. Not a buyer offer, and not certain.`,
+    market,
+  };
+}
 
 export async function estimateValue(
   input: ValuationInput,

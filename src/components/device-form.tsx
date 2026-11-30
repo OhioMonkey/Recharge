@@ -10,7 +10,6 @@ import { isHeic, preparePhoto } from "@/lib/compress-image";
 import { finishBatchTimer } from "@/lib/batch-timer";
 import { useAccount } from "@/lib/account";
 import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
-import { formatRange } from "@/lib/format";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
 import {
   SAMPLE_ESTIMATE_LABEL,
@@ -24,7 +23,7 @@ import { addOffer } from "@/lib/offers";
 import { downloadPdf, quoteMailto, quoteRequestLines, textPdf } from "@/lib/quote-request";
 import { claimStagedPhoto, parkStagedPhoto } from "@/lib/photo-handoff";
 import { DEVICE_CONDITIONS, DEVICE_TYPES } from "@/lib/types";
-import { estimateValue, mockEstimate, KNOWN_BRANDS, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
+import { KNOWN_BRANDS, marketEstimate, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
@@ -192,7 +191,7 @@ export function DeviceForm() {
   }, []);
 
   const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
-    const estimate = await estimateValue(input);
+    const estimate = marketEstimate(input);
     const quotes = await quoteBuyers(input, estimate);
     if (scanId != null && scanRef.current !== scanId) return;
     setResult({ estimate, quotes });
@@ -652,21 +651,8 @@ export function DeviceForm() {
     if (libraryRef.current) libraryRef.current.value = "";
   }
 
-  const samplePreview = uncertain && form.condition
-    ? mockEstimate({
-        deviceType: (DEVICE_TYPES as readonly string[]).includes(form.deviceType)
-          ? form.deviceType
-          : "Other",
-        brand: form.brand.trim(),
-        model: form.model.trim(),
-        condition: form.condition,
-        quantity: Math.max(1, Number(form.quantity) || 1),
-        year: (() => {
-          const year = parsedYear();
-          return year === false ? null : year;
-        })(),
-      })
-    : null;
+  const confirmModel =
+    !identification || identification.source !== "model" || identification.confidence == null || identification.confidence < 0.6 || identification.uncertain;
   const sampleBody =
     identification?.uncertain && identification.message.startsWith(SAMPLE_ESTIMATE_LABEL)
       ? identification.message.slice(SAMPLE_ESTIMATE_LABEL.length).replace(/^[\s.]+/, "")
@@ -683,8 +669,8 @@ export function DeviceForm() {
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             The fastest first step. On a phone this opens the camera. The picture is
-            compressed before anything is sent. If the photo cannot be read, you get a
-            labeled sample estimate and can correct the type, brand, and condition.
+            compressed before anything is sent. If the photo cannot be read, the result is
+            marked uncertain and you correct the type, brand, and condition.
           </p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             The photo is sent to an AI model to identify the device.
@@ -782,14 +768,21 @@ export function DeviceForm() {
                     <p className={photoBadge ? "mt-2 font-semibold" : "font-semibold"}>{SAMPLE_ESTIMATE_LABEL}</p>
                   ) : null}
                   {sampleBody ? <p className="mt-1">{sampleBody}</p> : null}
-                  {samplePreview ? (
-                    <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-                      {formatRange(samplePreview.low, samplePreview.high)}
-                    </p>
-                  ) : null}
+                  <p className="mt-2">
+                    Not 100% sure. Confirm the brand and model. A price is shown only when completed sales for that model are on file.
+                  </p>
                 </>
               ) : (
-                identification.message
+                <>
+                  <p>{identification.message}</p>
+                  <p className="mt-1">
+                    {identification.confidence == null
+                      ? "Not 100% sure. Confirm the model."
+                      : `The model reported ${Math.round(identification.confidence * 100)}% confidence. ${
+                          confirmModel ? "Not 100% sure. Confirm the model." : "Confirm anything that looks wrong."
+                        }`}
+                  </p>
+                </>
               )}
             </div>
           ) : null}

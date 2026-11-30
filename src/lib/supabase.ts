@@ -1,3 +1,4 @@
+import { createBrowserClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const PLACEHOLDER_URL = "https://your-project.supabase.co";
@@ -20,8 +21,20 @@ let client: SupabaseClient | null = null;
 export function getSupabase(): SupabaseClient | null {
   const env = getSupabaseEnv();
   if (!env) return null;
+  if (typeof window === "undefined") {
+    return createClient(env.url, env.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+  }
   if (!client) {
-    client = createClient(env.url, env.key);
+    client = createBrowserClient(env.url, env.key, {
+      isSingleton: true,
+      auth: {
+        flowType: "pkce",
+        // The confirm button exchanges the code. Automatic detection burns links that email scanners prefetch.
+        detectSessionInUrl: false,
+      },
+    });
   }
   return client;
 }

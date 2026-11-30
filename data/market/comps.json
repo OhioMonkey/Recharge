@@ -1,0 +1,82 @@
+{
+  "fetched_at": "2026-11-30",
+  "notes": "Each sale was read from a public completed-listing page. A date is included only when that page's sold day and its Last updated day are the same, so the year is the year printed on the page. Asking prices, seller 'recent sales' claims, and non-USD auctions are not included. Buyback sites that require a quote form were not fetched, so buyer offers are empty until a page states a price. Weights are manufacturer spec-sheet figures for one configuration, not a scale reading of a particular serial number.",
+  "sales": [
+    {
+      "id": "ebay-318925927874",
+      "kind": "resale",
+      "brand": "Dell",
+      "model": "Chromebook 3100",
+      "match": ["dell", "3100"],
+      "device_type": "Laptop",
+      "condition": "working",
+      "price_usd": 19.99,
+      "observed_on": "2026-10-22",
+      "source_name": "eBay",
+      "source_url": "https://www.ebay.com/itm/318925927874",
+      "title": "Dell Chromebook 3100 Working, no charger, used"
+    },
+    {
+      "id": "ebay-366706660229",
+      "kind": "resale",
+      "brand": "ASUS",
+      "model": "Chromebook CX15",
+      "match": ["asus", "cx15"],
+      "device_type": "Laptop",
+      "condition": "working",
+      "price_usd": 69.99,
+      "observed_on": "2026-10-09",
+      "source_name": "eBay",
+      "source_url": "https://www.ebay.com/itm/366706660229",
+      "title": "ASUS Chromebook CX15 CX1505CKA, used"
+    },
+    {
+      "id": "ebay-137652366557",
+      "kind": "resale",
+      "brand": "Apple",
+      "model": "MacBook Air 13-inch M5",
+      "match": ["macbook", "air", "m5"],
+      "device_type": "Laptop",
+      "condition": "working",
+      "price_usd": 1250,
+      "observed_on": "2026-09-04",
+      "source_name": "eBay",
+      "source_url": "https://www.ebay.com/itm/137652366557",
+      "title": "2026 Apple MacBook Air 13.6 inch M5, open box, best offer accepted"
+    }
+  ],
+  "weights": [
+    {
+      "brand": "Dell",
+      "model": "Chromebook 3100",
+      "match": ["dell", "3100"],
+      "weight_lb": 2.85,
+      "spec_url": "https://dl.dell.com/topicspdf/chromebook-11-3100-laptop_owners-manual3_en-us.pdf",
+      "note": "Dell Setup and Specifications, March 2021, Wi-Fi configuration: 1.29 kg (2.85 lb). The same page lists 4G LTE at 1.33 kg (2.93 lb)."
+    },
+    {
+      "brand": "Lenovo",
+      "model": "100e Chromebook 2nd Gen",
+      "match": ["lenovo", "100e"],
+      "weight_lb": 2.67,
+      "spec_url": "https://psref.lenovo.com/syspool/Sys/PDF/Lenovo/Lenovo_100e_Chromebook_2nd_Gen/Lenovo_100e_Chromebook_2nd_Gen_Spec.pdf",
+      "note": "Lenovo PSREF, 13 June 2023: around 1.21 kg (2.67 lb). Lenovo says this is a lab figure and varies by configuration."
+    },
+    {
+      "brand": "Apple",
+      "model": "iPad (9th generation)",
+      "match": ["ipad", "9th"],
+      "weight_lb": 1.07,
+      "spec_url": "https://support.apple.com/en-us/111898",
+      "note": "Apple technical specifications: Wi-Fi model 1.07 pounds (487 grams). Wi-Fi + Cellular is 1.09 pounds (498 grams)."
+    },
+    {
+      "brand": "Apple",
+      "model": "MacBook Air (M1, 2020)",
+      "match": ["macbook", "air", "m1"],
+      "weight_lb": 2.8,
+      "spec_url": "https://support.apple.com/en-us/111883",
+      "note": "Apple technical specifications: 2.8 pounds (1.29 kg). Apple says weight varies by configuration."
+    }
+  ]
+}
