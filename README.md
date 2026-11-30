@@ -2,7 +2,7 @@
 
 Turn your school's dead tech into dollars, not landfill.
 
-Recharge is a hackathon entry for Arbiter Hacks V1, on the Rethinking Waste track. Schools snap a retired device, see a demo resale range and the pounds it keeps out of a landfill, then request an offer from a sample buyer. The point is reuse, a little revenue, and a record of what used to be thrown out.
+Recharge is a school e-waste tracker that matches retired devices to refurbishers and turns disposal into revenue. Schools snap a retired device, see a demo resale range and the pounds it keeps out of a landfill, then request an offer from a sample buyer. The point is reuse, a little revenue, and a record of what used to be thrown out.
 
 ## What you can do
 
