@@ -169,6 +169,7 @@ function buyerFromPoint(input: {
   website: string | null;
   mapUrl: string | null;
   phone: string | null;
+  email: string | null;
 }): Buyer {
   const shares = sharesForKind(input.kind);
   return {
@@ -182,6 +183,7 @@ function buyerFromPoint(input: {
     website: input.website,
     mapUrl: input.mapUrl,
     phone: input.phone,
+    email: input.email,
     source: "openstreetmap",
     ...shares,
   };
@@ -213,6 +215,7 @@ export function buyerFromOverpass(element: OverpassElement, origin: PlaceOrigin)
     website: httpUrl(tags.website || tags["contact:website"] || tags.url),
     mapUrl: osmObjectUrl(type, id),
     phone: (tags.phone || tags["contact:phone"] || "").trim() || null,
+    email: (tags.email || tags["contact:email"] || "").trim() || null,
   });
 }
 
@@ -240,6 +243,7 @@ export function buyerFromNominatim(hit: NominatimHit, origin: PlaceOrigin): Buye
     website: httpUrl(tags.website || tags["contact:website"] || tags.url),
     mapUrl: osmObjectUrl(type, hit.osm_id),
     phone: (tags.phone || tags["contact:phone"] || "").trim() || null,
+    email: (tags.email || tags["contact:email"] || "").trim() || null,
   });
 }
 

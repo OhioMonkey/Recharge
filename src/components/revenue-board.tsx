@@ -19,6 +19,8 @@ import { OFFER_STATUSES, conditionLabel, type Device, type Offer, type OfferStat
 const STATUS_COPY: Record<OfferStatus, string> = {
   requested: "Demo request only. No listing has been asked to quote.",
   offered: "A simulated reply. This is not a quote the shop agreed to.",
+  sent: "The quote request was sent. Waiting on the shop.",
+  quoted: "The shop's price is recorded. It is not money received yet.",
   accepted: "Simulated accept. This payout is not money received.",
   picked_up: "Simulated pickup. Fees, if unknown, are not subtracted.",
   paid: "Simulated payment. It does not count as money received.",

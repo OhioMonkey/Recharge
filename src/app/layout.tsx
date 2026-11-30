@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { AccountProvider } from "@/lib/account";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -38,11 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="content" className="min-w-0 flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+        <AccountProvider>
+          <SiteHeader />
+          <main id="content" className="min-w-0 flex-1">
+            {children}
+          </main>
+          <SiteFooter />
+        </AccountProvider>
       </body>
     </html>
   );

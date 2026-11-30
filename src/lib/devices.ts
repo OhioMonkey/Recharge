@@ -1,3 +1,4 @@
+import { getAccount } from "@/lib/account-store";
 import { memberSchoolId, withSchoolId } from "@/lib/school";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Device, NewDevice } from "@/lib/types";
@@ -27,10 +28,11 @@ type DeviceRow = {
   pickup_fee?: number | string | null;
   other_fee?: number | string | null;
   uniform_lot?: boolean | null;
+  photo_path?: string | null;
 };
 
 const DEVICE_COLUMNS =
-  "id, device_type, condition, quantity, estimated_value, notes, created_at, brand, model, serial_number, asset_tag, estimated_year, value_low, value_high, wiped_attested, wiped_attested_at, wipe_attested_by, disposition_approved_by, disposition_reference, pickup_fee, other_fee, uniform_lot";
+  "id, device_type, condition, quantity, estimated_value, notes, created_at, brand, model, serial_number, asset_tag, estimated_year, value_low, value_high, wiped_attested, wiped_attested_at, wipe_attested_by, disposition_approved_by, disposition_reference, pickup_fee, other_fee, uniform_lot, photo_path";
 
 function toDevice(row: DeviceRow): Device {
   return {
@@ -56,6 +58,7 @@ function toDevice(row: DeviceRow): Device {
     pickup_fee: row.pickup_fee == null ? null : Number(row.pickup_fee),
     other_fee: row.other_fee == null ? null : Number(row.other_fee),
     uniform_lot: row.uniform_lot ?? null,
+    photo_path: row.photo_path ?? null,
   };
 }
 
@@ -121,7 +124,8 @@ function deviceRecord(input: NewDevice) {
 }
 
 export function deviceSource(): "supabase" | "local" {
-  return isSupabaseConfigured() ? "supabase" : "local";
+  if (!isSupabaseConfigured()) return "local";
+  return getAccount().schoolId ? "supabase" : "local";
 }
 
 export async function listDevices(): Promise<Device[]> {
@@ -161,6 +165,22 @@ export async function addDevice(input: NewDevice): Promise<Device> {
 
   if (error) throw new Error(error.message);
   return toDevice(data);
+}
+
+/** Store the device photo in the school's private bucket. */
+export async function uploadDevicePhoto(deviceId: string, file: File): Promise<string> {
+  const supabase = getSupabase();
+  const schoolId = getAccount().schoolId;
+  if (!supabase || !schoolId) throw new Error("Sign in to a school before saving a photo.");
+  const path = `${schoolId}/${deviceId}.jpg`;
+  const { error } = await supabase.storage.from("device-photos").upload(path, file, {
+    upsert: true,
+    contentType: file.type || "image/jpeg",
+  });
+  if (error) throw new Error(error.message);
+  const { error: updateError } = await supabase.from("devices").update({ photo_path: path }).eq("id", deviceId);
+  if (updateError) throw new Error(updateError.message);
+  return path;
 }
 
 /** Update attestation and inventory fields on a device that is already logged. */

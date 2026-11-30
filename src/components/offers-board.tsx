@@ -7,7 +7,7 @@ import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, btnSecondary, card } from "@/components/ui";
 import { formatCurrency, formatWhen } from "@/lib/format";
-import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel } from "@/lib/offers";
+import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel, setOfferQuote } from "@/lib/offers";
 import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { SAMPLE_SCHOOL_NAME, containsSampleSchool, type SampleSchoolData } from "@/lib/sample-school";
 import { conditionLabel, type Offer } from "@/lib/types";
@@ -33,11 +33,13 @@ function offerTitle(offer: Offer): string {
 }
 
 export function OffersBoard() {
-  const showUnsentNotice = useSearchParams().get("notice") === "unsent";
+  const notice = useSearchParams().get("notice");
+  const showUnsentNotice = notice === "unsent" || notice === "sent";
   const source = offerSource();
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [quoteAmount, setQuoteAmount] = useState("");
 
   function applyStored(next: SampleSchoolData) {
     setOffers(next.offers);
@@ -101,12 +103,12 @@ export function OffersBoard() {
         <section className={`${card} border-lime bg-lime/40 px-5 py-4`} aria-labelledby="unsent-heading">
           <p className="text-xs font-semibold tracking-[0.14em] text-moss uppercase">Demo request</p>
           <h2 id="unsent-heading" className="mt-1 font-display text-2xl font-semibold text-ink">
-            No buyer has been contacted yet
+            {notice === "sent" ? "Quote request is ready to send" : "No buyer has been contacted yet"}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink">
-            Recharge saved this request so you can practice the status path. Nothing was sent to a shop.
-            The buttons below are simulated. Amounts that reach accepted, picked up, or paid are demo payouts.
-            They are not quotes, and they are not money the school has received.
+            {notice === "sent"
+              ? "A PDF of the batch was downloaded, without serial numbers. If the listing has an email, your mail app opened with that summary. Record the shop's quote when they reply. Only a paid amount you enter counts as money received."
+              : "Recharge saved this practice request. Nothing was sent to a shop. The buttons below are simulated. Demo payouts are not quotes and are not money received."}
           </p>
         </section>
       ) : null}
@@ -184,24 +186,70 @@ export function OffersBoard() {
                     >
                       {offerStatusLabel(offer.status)}
                     </span>
-                    <span className="inline-flex rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
-                      Simulated
-                    </span>
+                    {offer.simulated !== false ? (
+                      <span className="inline-flex rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
+                        Simulated
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-full bg-forest px-2.5 py-1 text-xs font-semibold text-lime">
+                        Live
+                      </span>
+                    )}
                     <time dateTime={offer.updated_at} className="text-sm text-muted">
                       Updated {formatWhen(offer.updated_at)}
                     </time>
                   </div>
-                  {action ? (
+                  {offer.status === "sent" && offer.simulated === false ? (
+                    <form
+                      className="flex flex-wrap items-center gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const amount = Number(quoteAmount);
+                        if (!Number.isFinite(amount) || amount < 0) {
+                          setError("Enter the amount the shop quoted.");
+                          return;
+                        }
+                        setPendingId(offer.id);
+                        void setOfferQuote(offer.id, amount)
+                          .then((updated) => {
+                            setOffers((current) => (current ?? []).map((item) => (item.id === offer.id ? updated : item)));
+                            setQuoteAmount("");
+                          })
+                          .catch((caught: unknown) => {
+                            setError(caught instanceof Error ? caught.message : "Could not save that quote.");
+                          })
+                          .finally(() => setPendingId(null));
+                      }}
+                    >
+                      <label className="text-sm text-ink" htmlFor={`quote-${offer.id}`}>
+                        Shop quote
+                      </label>
+                      <input
+                        id={`quote-${offer.id}`}
+                        inputMode="decimal"
+                        value={quoteAmount}
+                        onChange={(event) => setQuoteAmount(event.target.value)}
+                        className="w-28 rounded-lg border border-line px-2 py-2 text-sm"
+                      />
+                      <button type="submit" className={btnSecondary} disabled={busy}>
+                        {busy ? "Saving…" : "Save quote"}
+                      </button>
+                    </form>
+                  ) : action ? (
                     <button
                       type="button"
                       className={btnSecondary}
                       onClick={() => void advance(offer.id)}
                       disabled={busy}
                     >
-                      {busy ? "Updating…" : action}
+                      {busy ? "Updating…" : offer.simulated !== false ? `Simulated · ${action}` : action}
                     </button>
                   ) : (
-                    <p className="text-sm text-muted">Paid in the demo. This payout is not money received.</p>
+                    <p className="text-sm text-muted">
+                      {offer.simulated === false
+                        ? "Paid. This amount counts as money received."
+                        : "Paid in the demo. This payout is not money received."}
+                    </p>
                   )}
                 </div>
               </li>

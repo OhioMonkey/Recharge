@@ -188,6 +188,8 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
   const counts: Record<OfferStatus, number> = {
     requested: 0,
     offered: 0,
+    sent: 0,
+    quoted: 0,
     accepted: 0,
     picked_up: 0,
     paid: 0,
@@ -195,6 +197,8 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
   const payouts: Record<OfferStatus, number> = {
     requested: 0,
     offered: 0,
+    sent: 0,
+    quoted: 0,
     accepted: 0,
     picked_up: 0,
     paid: 0,
@@ -210,6 +214,6 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
     payouts,
     committed: payouts.accepted + payouts.picked_up + payouts.paid,
     paid: payouts.paid,
-    inMotion: payouts.requested + payouts.offered,
+    inMotion: payouts.requested + payouts.offered + payouts.sent + payouts.quoted,
   };
 }

@@ -37,6 +37,7 @@ export function ValuationResults({
   onReset,
   pickupFee = null,
   otherFee = null,
+  liveAccount = false,
 }: {
   estimate: ValuationEstimate;
   quotes: BuyerQuote[];
@@ -64,6 +65,7 @@ export function ValuationResults({
   onReset: () => void;
   pickupFee?: number | null;
   otherFee?: number | null;
+  liveAccount?: boolean;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pounds = weightLbs(deviceType, quantity);
@@ -218,7 +220,9 @@ export function ValuationResults({
             : requesting
               ? "Saving the demo request…"
               : selected
-                ? `Simulate request to ${selected.buyer.name}`
+                ? liveAccount
+                  ? `Request quote from ${selected.buyer.name}`
+                  : `Simulate request to ${selected.buyer.name}`
                 : "Select a shop"}
         </button>
         <button

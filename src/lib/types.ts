@@ -43,6 +43,7 @@ export type Device = {
   disposition_reference?: string | null;
   pickup_fee?: number | null;
   other_fee?: number | null;
+  photo_path?: string | null;
   /** True when quantity > 1 and staff confirmed one model and condition. */
   uniform_lot?: boolean | null;
 };
@@ -73,6 +74,8 @@ export type NewDevice = {
 export const OFFER_STATUSES = [
   "requested",
   "offered",
+  "sent",
+  "quoted",
   "accepted",
   "picked_up",
   "paid",
@@ -102,6 +105,7 @@ export type Offer = {
   /** Every offer in this app is a simulation until a buyer channel exists. */
   simulated?: boolean;
   uniform_lot?: boolean | null;
+  contact_email?: string | null;
 };
 
 export type NewOffer = {
@@ -120,6 +124,8 @@ export type NewOffer = {
   wiped_attested_at?: string | null;
   simulated?: boolean;
   uniform_lot?: boolean | null;
+  status?: OfferStatus;
+  contact_email?: string | null;
 };
 
 export function conditionLabel(condition: string): string {

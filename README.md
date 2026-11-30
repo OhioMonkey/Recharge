@@ -65,6 +65,22 @@ npm test
 
 Vitest covers the demo estimate rules: resale price ranges and sample buyer payouts, device weight, CO2e and impact totals (including an empty log), offer status transitions from requested through paid, and the file-name fallback identifier. Photo compression stays out of this suite because it needs the browser canvas.
 
+## Go live for a real school
+
+The judge demo needs none of this. "Try the 2-minute demo" on the home page loads a fictional school in the browser.
+
+1. Create a new Supabase project. Do not reuse a project that already holds other data.
+2. In Authentication → Providers, turn on Email. In URL configuration, set Site URL to the Vercel domain and add `https://your-domain/login` as a redirect URL. Magic links use Supabase's email. For a real inbox volume, add custom SMTP under Authentication → Emails.
+3. In the SQL editor, run these files in order. Do not run them from the app.
+   - `supabase/migrations/20261129230000_create_devices.sql`
+   - `supabase/migrations/20261129233000_create_offers.sql`
+   - `supabase/migrations/20261130120000_school_columns_and_rls.sql`
+   - `supabase/migrations/20261130210000_accounts_storage_quotes.sql`
+4. Confirm the private Storage bucket `device-photos` exists.
+5. On Vercel → Project → Settings → Environment Variables, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Project Settings → API. Never add the service role key.
+6. For photo identification, set `AI_GATEWAY_API_KEY`, or enable OIDC under Project → Settings → Security. `AI_GATEWAY_MODEL` is optional.
+7. Redeploy. Open Sign in, request a magic link, then create the school and invite staff from the invite page. Logging a device while signed in saves the row, the photo, and the attestation to that school. Request quote downloads a PDF with no serial numbers and opens a mail draft when the listing has an email. Enter the shop's price when it replies. Only a paid, non-demo amount counts as money received.
+
 ## Deploy to Vercel
 
 Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. For photo identification, set `AI_GATEWAY_API_KEY` or enable OIDC federation. `AI_GATEWAY_MODEL` is optional and defaults to `google/gemini-2.5-flash`.

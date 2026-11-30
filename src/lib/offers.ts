@@ -11,7 +11,7 @@ import {
 const STORAGE_KEY = "recharge.offers";
 
 const OFFER_COLUMNS =
-  "id, device_id, device_type, brand, model, condition, quantity, buyer_id, buyer_name, payout, estimated_value, status, notes, created_at, updated_at, wiped_attested, wiped_attested_at, simulated, uniform_lot";
+  "id, device_id, device_type, brand, model, condition, quantity, buyer_id, buyer_name, payout, estimated_value, status, notes, created_at, updated_at, wiped_attested, wiped_attested_at, simulated, uniform_lot, contact_email";
 
 type OfferRow = {
   id: number | string;
@@ -33,11 +33,14 @@ type OfferRow = {
   wiped_attested_at?: string | null;
   simulated?: boolean | null;
   uniform_lot?: boolean | null;
+  contact_email?: string | null;
 };
 
 const NEXT_STATUS: Record<OfferStatus, OfferStatus | null> = {
   requested: "offered",
   offered: "accepted",
+  sent: "quoted",
+  quoted: "accepted",
   accepted: "picked_up",
   picked_up: "paid",
   paid: null,
@@ -57,6 +60,10 @@ export function offerStatusLabel(status: string): string {
       return "Requested";
     case "offered":
       return "Offered";
+    case "sent":
+      return "Sent";
+    case "quoted":
+      return "Quoted";
     case "accepted":
       return "Accepted";
     case "picked_up":
@@ -74,10 +81,14 @@ export function offerActionLabel(status: OfferStatus): string | null {
       return "Simulate buyer response";
     case "offered":
       return "Simulate accept";
+    case "sent":
+      return "Record the shop's quote";
+    case "quoted":
+      return "Accept quote";
     case "accepted":
-      return "Simulate pickup";
+      return "Mark picked up";
     case "picked_up":
-      return "Simulate payment";
+      return "Mark paid";
     default:
       return null;
   }
@@ -114,6 +125,7 @@ function toOffer(row: OfferRow): Offer {
     wiped_attested_at: row.wiped_attested_at ?? null,
     simulated: row.simulated !== false,
     uniform_lot: row.uniform_lot ?? null,
+    contact_email: row.contact_email ?? null,
   };
 }
 
@@ -187,7 +199,8 @@ export async function addOffer(input: NewOffer): Promise<Offer> {
     buyer_name: safe.buyer_name,
     payout: safe.payout,
     estimated_value: safe.estimated_value,
-    status: "requested" as const,
+    status: safe.status ?? "requested",
+    contact_email: clean(safe.contact_email),
     notes: clean(safe.notes),
     wiped_attested: safe.wiped_attested === true,
     wiped_attested_at: safe.wiped_attested_at ?? null,
@@ -250,5 +263,29 @@ export async function advanceOffer(id: string): Promise<Offer> {
     .single();
 
   if (updateError) throw new Error(updateError.message);
+  return toOffer(data);
+}
+
+/** Record the amount a shop actually quoted. This is not money received yet. */
+export async function setOfferQuote(id: string, amount: number): Promise<Offer> {
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("Enter the amount the shop quoted.");
+  const now = new Date().toISOString();
+  const supabase = getSupabase();
+  if (!supabase) {
+    const offers = readLocal();
+    const current = offers.find((offer) => offer.id === id);
+    if (!current) throw new Error("That offer is no longer in this browser.");
+    if (current.status !== "sent") throw new Error("Record a quote only after the request is sent.");
+    const updated: Offer = { ...current, status: "quoted", payout: amount, updated_at: now };
+    writeLocal(offers.map((offer) => (offer.id === id ? updated : offer)));
+    return updated;
+  }
+  const { data, error } = await supabase
+    .from("offers")
+    .update({ status: "quoted", payout: amount, updated_at: now })
+    .eq("id", id)
+    .select(OFFER_COLUMNS)
+    .single();
+  if (error) throw new Error(error.message);
   return toOffer(data);
 }

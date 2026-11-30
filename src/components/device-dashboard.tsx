@@ -170,8 +170,8 @@ export function DeviceDashboard() {
             Nothing logged yet
           </h2>
           <p className="mx-auto mt-2 max-w-md text-muted">
-            Add the first charger, laptop, or tablet the school is done with.
-            You will get a demo resale range before it hits this list.
+            Nothing is here yet. Log a device, or load the judge demo. A signed-in school
+            keeps this list in its own account instead of this browser.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/log" className={btnPrimary}>

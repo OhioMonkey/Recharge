@@ -21,6 +21,7 @@ export type Buyer = {
   /** OpenStreetMap object page, when the shop came from OSM. */
   mapUrl?: string | null;
   phone?: string | null;
+  email?: string | null;
   source?: BuyerSource;
 };
 

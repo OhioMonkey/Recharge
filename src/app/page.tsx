@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HeroShowcase } from "@/components/screen-mocks";
 import { ScreenMarquee } from "@/components/screen-marquee";
 import { SchoolImpact } from "@/components/school-impact";
+import { JudgeDemoButton } from "@/components/judge-demo-button";
 import { SnapPhotoButton } from "@/components/snap-photo-button";
 import { btnSecondary, container } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
@@ -34,8 +35,9 @@ export default function HomePage() {
             style={{ animationDelay: "140ms" }}
           >
             <SnapPhotoButton variant="hero" />
-            <Link href="/dashboard" prefetch className={btnSecondary}>
-              View the dashboard
+            <JudgeDemoButton />
+            <Link href="/login" prefetch className={btnSecondary}>
+              Start a school account
             </Link>
           </div>
           <p className="mt-4 text-sm text-muted">

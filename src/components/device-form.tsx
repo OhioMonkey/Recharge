@@ -7,7 +7,8 @@ import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
 import { quoteBuyers, type BuyerQuote } from "@/lib/buyers";
 import { isHeic, preparePhoto } from "@/lib/compress-image";
-import { addDevice, patchDevice } from "@/lib/devices";
+import { useAccount } from "@/lib/account";
+import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
 import { formatRange } from "@/lib/format";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/identify";
 import { weightLbs } from "@/lib/impact";
 import { addOffer } from "@/lib/offers";
+import { downloadPdf, quoteMailto, quoteRequestLines, textPdf } from "@/lib/quote-request";
 import { claimStagedPhoto, parkStagedPhoto } from "@/lib/photo-handoff";
 import { DEVICE_CONDITIONS, DEVICE_TYPES } from "@/lib/types";
 import { estimateValue, mockEstimate, KNOWN_BRANDS, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
@@ -93,6 +95,7 @@ function looksLikeImage(file: File) {
 
 export function DeviceForm() {
   const router = useRouter();
+  const account = useAccount();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [wiped, setWiped] = useState(false);
   const [sameUnits, setSameUnits] = useState(false);
@@ -521,6 +524,9 @@ export function DeviceForm() {
         result.estimate.high,
       );
       const attestedAt = new Date().toISOString();
+      if (photoFile && account.schoolId) {
+        await uploadDevicePhoto(deviceId, photoFile);
+      }
       await patchDevice(deviceId, {
         wiped_attested: true,
         wiped_attested_at: attestedAt,
@@ -546,10 +552,68 @@ export function DeviceForm() {
         notes: form.notes,
         wiped_attested: true,
         wiped_attested_at: attestedAt,
-        simulated: true,
+        simulated: !account.schoolId,
+        status: account.schoolId ? "sent" : "requested",
+        contact_email: quote.buyer.email ?? null,
         uniform_lot: parsed.quantity > 1 ? true : null,
       });
-      router.push("/offers?notice=unsent");
+      downloadPdf(
+        "recharge-district-batch.pdf",
+        textPdf("District batch record", [
+          `${form.quantity} × ${[form.brand, form.model].filter(Boolean).join(" ") || form.deviceType}`,
+          `Condition: ${form.condition}`,
+          `Asset tag: ${form.assetTag.trim() || "not recorded"}`,
+          wiped
+            ? `Wipe attestation: student accounts removed${form.wipeAttestedBy.trim() ? ` by ${form.wipeAttestedBy.trim()}` : ""}.`
+            : "Wipe attestation: not confirmed.",
+          `Approved by: ${form.dispositionApprovedBy.trim() || "not recorded"}`,
+          `Pickup receipt or certificate: ${form.dispositionReference.trim() || "not recorded"}`,
+          "Serial numbers are not included.",
+        ]),
+      );
+      const packet = [
+        "asset_tag,wipe_attested_by,disposition_approved_by,disposition_reference,quantity,device_type,brand,model,condition",
+        [
+          form.assetTag,
+          form.wipeAttestedBy,
+          form.dispositionApprovedBy,
+          form.dispositionReference,
+          form.quantity,
+          form.deviceType,
+          form.brand,
+          form.model,
+          form.condition,
+        ]
+          .map((value) => `"${value.replace(/"/g, '""')}"`)
+          .join(","),
+      ].join("\n");
+      const packetBlob = new Blob([packet], { type: "text/csv;charset=utf-8" });
+      const packetUrl = URL.createObjectURL(packetBlob);
+      const packetLink = document.createElement("a");
+      packetLink.href = packetUrl;
+      packetLink.download = "recharge-district-batch.csv";
+      packetLink.click();
+      URL.revokeObjectURL(packetUrl);
+      if (account.schoolId) {
+        const request = {
+          schoolName: account.schoolName || "Our school",
+          shopName: quote.buyer.name,
+          shopEmail: quote.buyer.email ?? null,
+          deviceType: form.deviceType,
+          brand: form.brand.trim(),
+          model: form.model.trim(),
+          condition: form.condition,
+          quantity: parsed.quantity,
+          estimate: result.estimate.midpoint,
+          wiped: true,
+          attestedBy: form.wipeAttestedBy.trim(),
+          approvedBy: form.dispositionApprovedBy.trim(),
+        };
+        downloadPdf(`${quote.buyer.name}-quote-request.pdf`, textPdf("Quote request", quoteRequestLines(request)));
+        const mailto = quoteMailto(request);
+        if (mailto) window.location.href = mailto;
+      }
+      router.push(account.schoolId ? "/offers?notice=sent" : "/offers?notice=unsent");
     } catch (caught) {
       requestLock.current = false;
       setRequestedName(null);
@@ -1038,6 +1102,7 @@ export function DeviceForm() {
           saved={saved !== null}
           pickupFee={feeOrNull(form.pickupFee)}
           otherFee={feeOrNull(form.otherFee)}
+          liveAccount={Boolean(account.schoolId)}
           onReset={reset}
         />
       ) : null}
