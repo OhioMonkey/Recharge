@@ -202,40 +202,6 @@ export function ScanCardMock() {
   );
 }
 
-const MARQUEE = [
-  { key: "scan", Frame: ScanCardMock },
-  { key: "value", Frame: ValueRevealMock },
-  { key: "map", Frame: BuyerMapMock },
-  { key: "impact", Frame: DashboardMock },
-  { key: "offer", Frame: OfferMock },
-] as const;
-
-function MarqueeSet({ hidden = false }: { hidden?: boolean }) {
-  return (
-    <div
-      className={`recharge-marquee-set flex w-max gap-6 pr-6 ${hidden ? "recharge-marquee-clone" : ""}`}
-      aria-hidden={hidden ? true : undefined}
-    >
-      {MARQUEE.map((item) => (
-        <div key={`${hidden ? "b" : "a"}-${item.key}`} className="w-[280px] shrink-0 sm:w-[340px]">
-          <item.Frame />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function ScreenMarquee() {
-  return (
-    <div className="recharge-marquee-window overflow-hidden" aria-hidden="true">
-      <div className="recharge-marquee">
-        <MarqueeSet />
-        <MarqueeSet hidden />
-      </div>
-    </div>
-  );
-}
-
 export function HeroShowcase() {
   return (
     <div className="relative mx-auto max-w-5xl lg:pb-12">

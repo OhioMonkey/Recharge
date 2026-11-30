@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { HeroShowcase, ScreenMarquee } from "@/components/screen-mocks";
+import { HeroShowcase } from "@/components/screen-mocks";
+import { ScreenMarquee } from "@/components/screen-marquee";
 import { SchoolImpact } from "@/components/school-impact";
 import { SnapPhotoButton } from "@/components/snap-photo-button";
 import { btnSecondary, container } from "@/components/ui";
