@@ -156,6 +156,13 @@ export function DeviceForm() {
     void scanFile(file, () => false);
   }
 
+  const onShopQuotes = useCallback((quotes: BuyerQuote[]) => {
+    setResult((current) => (current ? { ...current, quotes } : current));
+    setSelectedBuyerId((current) =>
+      quotes.some((quote) => quote.buyer.id === current) ? current : null,
+    );
+  }, []);
+
   const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
     const estimate = await estimateValue(input);
     const quotes = await quoteBuyers(input, estimate);
@@ -819,6 +826,7 @@ export function DeviceForm() {
           }}
           selectedBuyerId={selectedBuyerId}
           onSelectBuyer={setSelectedBuyerId}
+          onShopQuotes={onShopQuotes}
           onRequestOffer={() => void onRequestOffer()}
           requesting={requesting}
           requestError={requestError}

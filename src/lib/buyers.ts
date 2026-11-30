@@ -1,6 +1,8 @@
 import type { ValuationEstimate, ValuationInput } from "@/lib/valuation";
 
-export type BuyerKind = "refurbisher" | "parts";
+export type BuyerKind = "refurbisher" | "parts" | "repair" | "recycler" | "reseller";
+
+export type BuyerSource = "openstreetmap" | "sample";
 
 export type Buyer = {
   id: string;
@@ -13,6 +15,21 @@ export type Buyer = {
   workingShare: number;
   /** Share of the midpoint paid for a parts-only device. */
   partsShare: number;
+  /** Street address when a directory listed one. */
+  address?: string;
+  website?: string | null;
+  /** OpenStreetMap object page, when the shop came from OSM. */
+  mapUrl?: string | null;
+  phone?: string | null;
+  source?: BuyerSource;
+};
+
+export type PlaceOrigin = {
+  label: string;
+  lat: number;
+  lng: number;
+  /** True for the fictional Menlo Park stand-in. */
+  sample?: boolean;
 };
 
 export type BuyerQuote = {
@@ -90,7 +107,7 @@ export interface BuyerProvider {
   ): Promise<BuyerQuote[]>;
 }
 
-function distanceMiles(
+export function distanceMiles(
   fromLat: number,
   fromLng: number,
   toLat: number,
@@ -117,28 +134,35 @@ function payoutShare(buyer: Buyer, condition: string): number {
   return (buyer.workingShare + buyer.partsShare) / 2;
 }
 
+export function quoteBuyersAt(
+  buyers: Buyer[],
+  origin: { lat: number; lng: number },
+  input: ValuationInput,
+  estimate: ValuationEstimate,
+): BuyerQuote[] {
+  return buyers
+    .map((buyer) => {
+      const miles = distanceMiles(origin.lat, origin.lng, buyer.lat, buyer.lng);
+      const raw = Math.round(estimate.midpoint * payoutShare(buyer, input.condition));
+      const payout =
+        estimate.midpoint <= 0 ? 0 : Math.min(estimate.high, Math.max(1, raw));
+      return {
+        buyer,
+        distanceMiles: Math.round(miles * 10) / 10,
+        payout,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.distanceMiles - b.distanceMiles || a.buyer.name.localeCompare(b.buyer.name),
+    );
+}
+
 export function quoteMockBuyers(
   input: ValuationInput,
   estimate: ValuationEstimate,
 ): BuyerQuote[] {
-  return MOCK_BUYERS.map((buyer) => {
-    const miles = distanceMiles(
-      SAMPLE_CAMPUS.lat,
-      SAMPLE_CAMPUS.lng,
-      buyer.lat,
-      buyer.lng,
-    );
-    const raw = Math.round(estimate.midpoint * payoutShare(buyer, input.condition));
-    const payout =
-      estimate.midpoint <= 0
-        ? 0
-        : Math.min(estimate.high, Math.max(1, raw));
-    return {
-      buyer,
-      distanceMiles: Math.round(miles * 10) / 10,
-      payout,
-    };
-  }).sort((a, b) => a.distanceMiles - b.distanceMiles);
+  return quoteBuyersAt(MOCK_BUYERS, SAMPLE_CAMPUS, input, estimate);
 }
 
 export const mockBuyerProvider: BuyerProvider = {
@@ -156,5 +180,35 @@ export async function quoteBuyers(
 }
 
 export function buyerKindLabel(kind: BuyerKind): string {
-  return kind === "refurbisher" ? "Refurbisher" : "Parts buyer";
+  switch (kind) {
+    case "refurbisher":
+      return "Refurbisher";
+    case "parts":
+      return "Parts buyer";
+    case "repair":
+      return "Repair shop";
+    case "recycler":
+      return "Recycler";
+    case "reseller":
+      return "Computer shop";
+  }
+}
+
+/** Demo payout shares for a shop that does not publish a bid. */
+export function sharesForKind(kind: BuyerKind): {
+  workingShare: number;
+  partsShare: number;
+} {
+  switch (kind) {
+    case "parts":
+      return { workingShare: 0.45, partsShare: 0.68 };
+    case "repair":
+      return { workingShare: 0.7, partsShare: 0.4 };
+    case "recycler":
+      return { workingShare: 0.36, partsShare: 0.62 };
+    case "reseller":
+      return { workingShare: 0.58, partsShare: 0.34 };
+    case "refurbisher":
+      return { workingShare: 0.72, partsShare: 0.32 };
+  }
 }

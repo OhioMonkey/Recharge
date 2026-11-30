@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { BuyerQuote } from "@/lib/buyers";
+import type { BuyerQuote, PlaceOrigin } from "@/lib/buyers";
 
 const BuyerMapCanvas = dynamic(() => import("@/components/buyer-map-canvas"), {
   ssr: false,
@@ -17,10 +17,12 @@ export function BuyerMap({
   offers,
   selectedId,
   onSelect,
+  origin,
 }: {
   offers: BuyerQuote[];
   selectedId?: string | null;
   onSelect?: (buyerId: string) => void;
+  origin?: PlaceOrigin;
 }) {
-  return <BuyerMapCanvas offers={offers} selectedId={selectedId} onSelect={onSelect} />;
+  return <BuyerMapCanvas offers={offers} selectedId={selectedId} onSelect={onSelect} origin={origin} />;
 }

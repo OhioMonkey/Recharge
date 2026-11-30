@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { identifyFromPhoto } from "@/lib/identify";
+import {
+  GATEWAY_SETUP_NOTICE,
+  applyIdentificationNotice,
+  identificationFailureNotice,
+  identifyFromPhoto,
+  SAMPLE_ESTIMATE_LABEL,
+} from "@/lib/identify";
 
 describe("identifyFromPhoto", () => {
   it("reads a device from a descriptive file name", () => {
@@ -67,5 +73,26 @@ describe("identifyFromPhoto", () => {
       expect(sample.message.toLowerCase()).not.toContain("chromebook");
       expect(`${sample.brand} ${sample.model}`.trim()).toBe("");
     }
+  });
+
+  it("explains a missing gateway credential without pretending the photo was read", () => {
+    const noticed = applyIdentificationNotice(
+      identifyFromPhoto("school-macbook-air.jpg"),
+      identificationFailureNotice(
+        new Error("The 'x-vercel-oidc-token' header is missing from the request."),
+      ),
+    );
+    expect(noticed).toMatchObject({
+      deviceType: "Laptop",
+      brand: "Apple",
+      source: "demo",
+      uncertain: true,
+      confidence: null,
+    });
+    expect(noticed.message.startsWith(SAMPLE_ESTIMATE_LABEL)).toBe(true);
+    expect(noticed.message).toContain("AI_GATEWAY_API_KEY");
+    expect(noticed.message).toContain(GATEWAY_SETUP_NOTICE.slice(0, 40));
+    expect(identificationFailureNotice(new Error("insufficient credits"))).toContain("credits");
+    expect(identificationFailureNotice(new Error("something else"))).toContain("could not read");
   });
 });

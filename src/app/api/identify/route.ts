@@ -1,5 +1,12 @@
 import { generateText, Output } from "ai";
-import { identifyFromPhoto, type PhotoIdentification } from "@/lib/identify";
+import { connection } from "next/server";
+import {
+  applyIdentificationNotice,
+  identificationFailureNotice,
+  identifyFromPhoto,
+  GATEWAY_SETUP_NOTICE,
+  type PhotoIdentification,
+} from "@/lib/identify";
 import { DEVICE_TYPES } from "@/lib/types";
 import { z } from "zod";
 
@@ -40,7 +47,19 @@ const INSTRUCTIONS = [
 function gatewayReady(): boolean {
   if (process.env.AI_GATEWAY_API_KEY?.trim()) return true;
   if (process.env.VERCEL_OIDC_TOKEN?.trim()) return true;
+  // On Vercel the OIDC token arrives as the x-vercel-oidc-token request header,
+  // which the AI SDK reads during the call. Try there, and explain it if the header is missing.
   return process.env.VERCEL === "1";
+}
+
+function logIdentificationFailure(error: unknown) {
+  const name = error instanceof Error ? error.name : "Error";
+  const raw = error instanceof Error ? error.message : "Photo identification failed.";
+  const message = raw
+    .replace(/[A-Za-z0-9+/_-]{24,}={0,2}/g, "[redacted]")
+    .replace(/\s+/g, " ")
+    .slice(0, 280);
+  console.error(`Photo identification failed (${name}): ${message}`);
 }
 
 function visionModel(): string {
@@ -69,11 +88,14 @@ function fromModel(output: z.infer<typeof identificationSchema>): PhotoIdentific
   };
 }
 
-function demo(fileName: string) {
-  return Response.json({ identification: identifyFromPhoto(fileName) });
+function demo(fileName: string, notice?: string) {
+  const base = identifyFromPhoto(fileName);
+  const identification = notice ? applyIdentificationNotice(base, notice) : base;
+  return Response.json({ identification });
 }
 
 export async function POST(request: Request) {
+  await connection();
   let form: FormData;
   try {
     form = await request.formData();
@@ -95,7 +117,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Photo must be under 1 MB." }, { status: 413 });
   }
 
-  if (!gatewayReady()) return demo(fileName);
+  if (!gatewayReady()) return demo(fileName, GATEWAY_SETUP_NOTICE);
 
   try {
     const bytes = new Uint8Array(await photo.arrayBuffer());
@@ -119,11 +141,10 @@ export async function POST(request: Request) {
         },
       ],
     });
-    if (!output) return demo(fileName);
+    if (!output) return demo(fileName, identificationFailureNotice(new Error("empty output")));
     return Response.json({ identification: fromModel(output) });
-  } catch {
-    // The model error can echo request details. Keep the log free of that.
-    console.error("Photo identification fell back to the demo estimate.");
-    return demo(fileName);
+  } catch (error) {
+    logIdentificationFailure(error);
+    return demo(fileName, identificationFailureNotice(error));
   }
 }

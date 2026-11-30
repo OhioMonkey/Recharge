@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { BuyerMap } from "@/components/buyer-map";
 import { SchoolImpact } from "@/components/school-impact";
+import { ShopSearch } from "@/components/shop-search";
 import { btnGhost, btnPrimary, card } from "@/components/ui";
-import { buyerKindLabel, type BuyerQuote } from "@/lib/buyers";
-import { formatCurrency, formatMiles, formatPounds, formatRange } from "@/lib/format";
+import type { BuyerQuote } from "@/lib/buyers";
+import { formatCurrency, formatPounds, formatRange } from "@/lib/format";
 import { dispositionFor, weightLbs } from "@/lib/impact";
 import type { ValuationEstimate } from "@/lib/valuation";
 
@@ -23,6 +23,7 @@ export function ValuationResults({
   onDiscard,
   selectedBuyerId,
   onSelectBuyer,
+  onShopQuotes,
   onRequestOffer,
   requesting,
   requestError,
@@ -41,13 +42,13 @@ export function ValuationResults({
   onDiscard: () => void;
   selectedBuyerId: string | null;
   onSelectBuyer: (buyerId: string) => void;
+  onShopQuotes: (quotes: BuyerQuote[]) => void;
   onRequestOffer: () => void;
   requesting: boolean;
   requestError: string | null;
   requestedBuyerName: string | null;
   deferFocus?: boolean;
 }) {
-  const best = quotes.reduce((max, quote) => Math.max(max, quote.payout), 0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pounds = weightLbs(deviceType, quantity);
   const reuse = dispositionFor(condition) === "reuse";
@@ -103,61 +104,25 @@ export function ValuationResults({
       </div>
 
       <div className="mt-8">
-        <h3 className="text-lg font-semibold text-ink">Pick a buyer</h3>
+        <h3 className="text-lg font-semibold text-ink">Pick a shop</h3>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-          Sample refurbishers and parts buyers around Menlo Park. Select one, then
-          request an offer. Pins and payouts are demo prices, not live bids.
+          Search for electronics recyclers, repair shops, and computer shops near the
+          school. Select one, then request an offer. The dollar amount is still an estimate.
         </p>
-        <div className="mt-4 grid gap-4 lg:grid-cols-5">
-          <div
-            className="h-72 overflow-hidden rounded-2xl border border-line sm:h-96 lg:col-span-3"
-            role="region"
-            aria-label="Map of sample buyers near Menlo Park"
-          >
-            <BuyerMap
-              offers={quotes}
-              selectedId={selectedBuyerId}
-              onSelect={onSelectBuyer}
-            />
-          </div>
-          <ol className="space-y-2 lg:col-span-2">
-            {quotes.map((quote) => {
-              const highest = quote.payout === best && quotes.length > 1;
-              const selectedRow = quote.buyer.id === selectedBuyerId;
-              return (
-                <li key={quote.buyer.id}>
-                  <button
-                    type="button"
-                    aria-pressed={selectedRow}
-                    onClick={() => onSelectBuyer(quote.buyer.id)}
-                    className={`w-full rounded-xl border px-3 py-3 text-left ${
-                      selectedRow
-                        ? "border-forest bg-forest-soft"
-                        : "border-line bg-paper hover:border-forest/30"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-ink">{quote.buyer.name}</p>
-                        <p className="mt-0.5 text-sm text-muted">
-                          {buyerKindLabel(quote.buyer.kind)} · {quote.buyer.city} ·{" "}
-                          {formatMiles(quote.distanceMiles)}
-                        </p>
-                      </div>
-                      <p className="shrink-0 font-semibold tabular-nums text-forest">
-                        {formatCurrency(quote.payout)}
-                      </p>
-                    </div>
-                    {highest ? (
-                      <p className="mt-2 inline-flex rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-ink">
-                        Highest offer
-                      </p>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+        <div className="mt-4">
+          <ShopSearch
+            input={{
+              deviceType,
+              brand: "",
+              model: "",
+              condition,
+              quantity,
+            }}
+            estimate={estimate}
+            selectedId={selectedBuyerId}
+            onSelect={onSelectBuyer}
+            onQuotes={onShopQuotes}
+          />
         </div>
       </div>
 

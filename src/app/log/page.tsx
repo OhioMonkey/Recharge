@@ -17,7 +17,7 @@ export default function LogPage() {
           <PageIntro
             eyebrow="Inventory"
             title="Start with a photo."
-            description="Snap the device, or choose a picture. Recharge reads it when a vision model is available, then shows a demo dollar range, the pounds kept out of the landfill, and sample buyers. Correct anything that looks wrong."
+            description="Snap the device, or choose a picture. Recharge reads it when a vision model is available, then shows a demo dollar range, the pounds kept out of the landfill, and nearby shops. Correct anything that looks wrong."
           />
           <DeviceForm />
         </div>

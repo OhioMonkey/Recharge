@@ -102,9 +102,9 @@ export default function HomePage() {
               </dd>
             </div>
             <div>
-              <dt className="font-display text-5xl font-semibold tracking-tight text-ink">5</dt>
+              <dt className="font-display text-5xl font-semibold tracking-tight text-ink">Local</dt>
               <dd className="mt-3 max-w-[16rem] text-sm leading-relaxed text-muted">
-                sample buyers around Menlo Park, with a payout on each pin.
+                Repair shops and electronics recyclers near a school, from OpenStreetMap.
               </dd>
             </div>
           </dl>

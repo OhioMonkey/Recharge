@@ -8,9 +8,9 @@ Recharge is a school e-waste tracker that matches retired devices to refurbisher
 
 - Snap a photo (`accept="image/*"` and `capture="environment"` on a phone). The picture is resized in the browser and kept under about 1 MB.
 - Identify the device with a vision model through the Vercel AI Gateway. The result fills in type, brand, model, estimated year, condition, and confidence so a person can correct it.
-- If `AI_GATEWAY_API_KEY` is missing locally, or the call fails, the app uses the file-name identifier and labels the result a demo estimate.
+- If `AI_GATEWAY_API_KEY` is missing and Vercel OIDC is not available, or the call fails, the form says why and labels the result a sample estimate. It does not pretend the photo was read.
 - See a demo dollar range, a typical weight kept out of the landfill, and the school's running pounds, CO2e, and value.
-- Pick a sample buyer on the list or the map and request an offer. Status moves requested → offered → accepted → picked up → paid. Buyer replies are simulated.
+- Look up real electronics recyclers, repair shops, and computer shops from OpenStreetMap by ZIP, address, or the browser location. If OpenStreetMap does not respond, the map shows fictional sample shops and says so. Request an offer from one. Status moves requested → offered → accepted → picked up → paid. Buyer replies are simulated.
 - Read the impact dashboard: pounds diverted, CO2e avoided, devices counted for reuse versus recycling, revenue from accepted and paid offers, and a simple chart over time.
 
 Weights, CO2e, and prices are estimates. The [about page](src/app/about/page.tsx) cites the method.
@@ -21,7 +21,7 @@ Weights, CO2e, and prices are estimates. The [about page](src/app/about/page.tsx
 - [Tailwind CSS](https://tailwindcss.com)
 - [Vercel AI SDK](https://ai-sdk.dev) (`ai`) and [Zod](https://zod.dev). Structured photo output uses `generateText` with `Output.object()`, which is the current structured-output API. The gateway model string defaults to `google/gemini-2.5-flash`.
 - [Supabase](https://supabase.com) for `devices` and `offers`, with a browser fallback
-- [Leaflet](https://leafletjs.com/) and OpenStreetMap for the demo buyer map (no API key)
+- [Leaflet](https://leafletjs.com/) and OpenStreetMap for the shop map. Shop search uses the public Overpass and Nominatim APIs and needs no key.
 
 If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, devices and offers stay in `localStorage`.
 
@@ -55,7 +55,7 @@ AI_GATEWAY_API_KEY=your-gateway-key
 AI_GATEWAY_MODEL=google/gemini-2.5-flash
 ```
 
-On Vercel, the AI Gateway authenticates with OIDC and `AI_GATEWAY_API_KEY` is not required. Do not commit either secret.
+On Vercel, the AI Gateway can authenticate with OIDC when Secure backend access is enabled under Project → Settings → Security. Otherwise set `AI_GATEWAY_API_KEY` in the project environment. Do not commit either secret. Shop lookup does not need an API key.
 
 ## Tests
 
@@ -67,7 +67,7 @@ Vitest covers the demo estimate rules: resale price ranges and sample buyer payo
 
 ## Deploy to Vercel
 
-Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. OIDC covers the gateway in production.
+Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. For photo identification, set `AI_GATEWAY_API_KEY` or enable OIDC federation. `AI_GATEWAY_MODEL` is optional and defaults to `google/gemini-2.5-flash`.
 
 ## AI use
 
