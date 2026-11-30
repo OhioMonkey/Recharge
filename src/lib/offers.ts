@@ -1,4 +1,5 @@
 import { deviceSource } from "@/lib/devices";
+import { memberSchoolId, withSchoolId } from "@/lib/school";
 import { getSupabase } from "@/lib/supabase";
 import {
   OFFER_STATUSES,
@@ -205,9 +206,10 @@ export async function addOffer(input: NewOffer): Promise<Offer> {
     return offer;
   }
 
+  const schoolId = await memberSchoolId(supabase);
   const { data, error } = await supabase
     .from("offers")
-    .insert(record)
+    .insert(withSchoolId(record, schoolId))
     .select(OFFER_COLUMNS)
     .single();
 

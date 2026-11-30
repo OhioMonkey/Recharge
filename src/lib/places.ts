@@ -259,15 +259,22 @@ export function nearestBuyers(buyers: Buyer[], origin: PlaceOrigin, limit = 12):
   return unique.slice(0, limit);
 }
 
-/** Reuse a cached shop list without keeping the previous search's coordinates. */
+/** Reuse a cached shop list for this search, dropping shops outside the stated radius. */
 export function directoryForOrigin(cached: PlaceDirectory, origin: PlaceOrigin): PlaceDirectory {
+  const buyers =
+    cached.source === "openstreetmap"
+      ? cached.buyers.filter(
+          (buyer) => distanceMiles(origin.lat, origin.lng, buyer.lat, buyer.lng) <= SHOP_RADIUS_MILES,
+        )
+      : cached.buyers;
   return {
     ...cached,
     origin,
+    buyers,
     message:
       cached.source === "sample"
         ? cached.message
-        : directoryMessage(cached.buyers.length, origin, cached.provider),
+        : directoryMessage(buyers.length, origin, cached.provider),
   };
 }
 

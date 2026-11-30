@@ -174,6 +174,32 @@ describe("directory results", () => {
     expect(next.buyers[0]?.name).toBe("Near Shop");
   });
 
+  it("drops a cached shop that is outside 15 miles of the new search", () => {
+    const cached: PlaceDirectory = {
+      source: "openstreetmap",
+      provider: "overpass",
+      message: "1 real shop within 15 miles of First, from OpenStreetMap. Payouts are estimates, not live bids.",
+      origin: { label: "First", lat: 37.45, lng: -122.18 },
+      buyers: [
+        {
+          id: "osm-node-far",
+          name: "Far Shop",
+          kind: "reseller",
+          city: "Farther",
+          lat: 37.8,
+          lng: -122.18,
+          workingShare: 0.5,
+          partsShare: 0.3,
+          source: "openstreetmap",
+        },
+      ],
+    };
+    const next = directoryForOrigin(cached, { label: "Second", lat: 37.45, lng: -122.18 });
+    expect(next.buyers).toHaveLength(0);
+    expect(next.message).toContain("No electronics recyclers");
+    expect(next.message).toContain("15 miles");
+  });
+
   it("measures payout distance from the searched origin", () => {
     const buyer = buyerFromOverpass(
       { type: "node", id: 12, lat: ORIGIN.lat, lon: ORIGIN.lng, tags: { name: "Campus Fix", craft: "electronics_repair" } },

@@ -1,4 +1,5 @@
 import type { Buyer, PlaceOrigin } from "@/lib/buyers";
+import { createPacedQueue } from "@/lib/paced-queue";
 import {
   SHOP_RADIUS_MILES,
   buyerFromNominatim,
@@ -30,7 +31,7 @@ const EMPTY_TTL_MS = 2 * 60 * 1000;
 type CacheEntry = { at: number; ttl: number; value: PlaceDirectory };
 
 const cache = new Map<string, CacheEntry>();
-let lastNominatimAt = 0;
+const paceNominatim = createPacedQueue(1100);
 
 export class PlaceQueryError extends Error {
   constructor(message: string) {
@@ -55,19 +56,18 @@ function writeCache(key: string, value: PlaceDirectory) {
 }
 
 async function nominatim(url: string): Promise<unknown> {
-  const wait = 1100 - (Date.now() - lastNominatimAt);
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastNominatimAt = Date.now();
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": USER_AGENT,
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+  return paceNominatim(async () => {
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`Nominatim responded ${response.status}.`);
+    return response.json();
   });
-  if (!response.ok) throw new Error(`Nominatim responded ${response.status}.`);
-  return response.json();
 }
 
 function originLabel(query: string, displayName: string): string {

@@ -1,3 +1,4 @@
+import { memberSchoolId, withSchoolId } from "@/lib/school";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Device, NewDevice } from "@/lib/types";
 
@@ -151,9 +152,10 @@ export async function addDevice(input: NewDevice): Promise<Device> {
     return device;
   }
 
+  const schoolId = await memberSchoolId(supabase);
   const { data, error } = await supabase
     .from("devices")
-    .insert(record)
+    .insert(withSchoolId(record, schoolId))
     .select(DEVICE_COLUMNS)
     .single();
 
