@@ -29,7 +29,8 @@ export function SiteFooter() {
             <Link
               key={link.href}
               href={link.href}
-              className={`rounded-md text-sm font-medium text-ink hover:text-forest ${focusRing}`}
+              prefetch
+              className={`recharge-press rounded-md text-sm font-medium text-ink hover:text-forest ${focusRing}`}
             >
               {link.label}
             </Link>

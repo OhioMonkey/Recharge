@@ -6,11 +6,9 @@ import type { BuyerQuote } from "@/lib/buyers";
 const BuyerMapCanvas = dynamic(() => import("@/components/buyer-map-canvas"), {
   ssr: false,
   loading: () => (
-    <div
-      className="grid h-full min-h-72 place-items-center bg-forest-soft text-sm text-muted"
-      role="status"
-    >
-      Loading map…
+    <div className="h-full min-h-72 bg-forest-soft p-4" role="status" aria-busy="true">
+      <p className="sr-only">Loading map</p>
+      <div className="recharge-skeleton h-full min-h-64 rounded-xl" />
     </div>
   ),
 });

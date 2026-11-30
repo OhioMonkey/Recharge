@@ -24,10 +24,10 @@ export default function RevenuePage() {
           pile might be worth before anyone agrees.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/offers" className={btnPrimary}>
+          <Link href="/offers" prefetch className={btnPrimary}>
             View offers
           </Link>
-          <Link href="/dashboard" className={btnSecondary}>
+          <Link href="/dashboard" prefetch className={btnSecondary}>
             View the dashboard
           </Link>
         </div>

@@ -80,11 +80,11 @@ export function DeviceDashboard() {
           {[0, 1, 2, 3].map((item) => (
             <div
               key={item}
-              className={`${card} h-28 animate-pulse motion-reduce:animate-none`}
+              className={`${card} recharge-skeleton h-28`}
             />
           ))}
         </div>
-        <div className={`${card} h-48 animate-pulse motion-reduce:animate-none`} />
+        <div className={`${card} recharge-skeleton h-48`} />
       </div>
     );
   }

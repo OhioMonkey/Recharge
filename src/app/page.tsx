@@ -33,7 +33,7 @@ export default function HomePage() {
             style={{ animationDelay: "140ms" }}
           >
             <SnapPhotoButton variant="hero" />
-            <Link href="/dashboard" className={btnSecondary}>
+            <Link href="/dashboard" prefetch className={btnSecondary}>
               View the dashboard
             </Link>
           </div>
@@ -71,7 +71,7 @@ export default function HomePage() {
             </p>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">
               Every pound, dollar, and CO2e figure in Recharge is an estimate. The{" "}
-              <Link href="/about" className="font-semibold text-forest underline decoration-forest/30 underline-offset-4">
+              <Link href="/about" prefetch className="font-semibold text-forest underline decoration-forest/30 underline-offset-4">
                 about page
               </Link>{" "}
               explains the method and when a photo is a demo estimate.

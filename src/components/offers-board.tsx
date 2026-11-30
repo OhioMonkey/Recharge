@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { btnPrimary, btnSecondary, card } from "@/components/ui";
 import { formatCurrency, formatWhen } from "@/lib/format";
-import { advanceOffer, listOffers, offerActionLabel, offerSource, offerStatusLabel } from "@/lib/offers";
+import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel } from "@/lib/offers";
 import { conditionLabel, type Offer } from "@/lib/types";
 
 function badgeClass(status: Offer["status"]): string {
@@ -51,14 +51,23 @@ export function OffersBoard() {
   }, []);
 
   async function advance(id: string) {
+    const previous = offers?.find((offer) => offer.id === id);
+    if (!previous) return;
+    const next = nextOfferStatus(previous.status);
+    if (!next) return;
+    const optimistic: Offer = {
+      ...previous,
+      status: next,
+      updated_at: new Date().toISOString(),
+    };
+    setOffers((current) => (current ?? []).map((offer) => (offer.id === id ? optimistic : offer)));
     setPendingId(id);
     setError(null);
     try {
       const updated = await advanceOffer(id);
-      setOffers((current) =>
-        (current ?? []).map((offer) => (offer.id === id ? updated : offer)),
-      );
+      setOffers((current) => (current ?? []).map((offer) => (offer.id === id ? updated : offer)));
     } catch (caught) {
+      setOffers((current) => (current ?? []).map((offer) => (offer.id === id ? previous : offer)));
       setError(caught instanceof Error ? caught.message : "Could not update that offer.");
     } finally {
       setPendingId(null);
@@ -70,7 +79,7 @@ export function OffersBoard() {
       <div className="mt-8 space-y-3" aria-busy="true">
         <p className="sr-only">Loading offers</p>
         {[0, 1].map((item) => (
-          <div key={item} className={`${card} h-28 animate-pulse motion-reduce:animate-none`} />
+          <div key={item} className={`${card} recharge-skeleton h-28`} />
         ))}
       </div>
     );
@@ -131,7 +140,7 @@ export function OffersBoard() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass(offer.status)}`}
+                      className={`recharge-press inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass(offer.status)}`}
                     >
                       {offerStatusLabel(offer.status)}
                     </span>

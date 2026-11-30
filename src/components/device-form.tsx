@@ -436,19 +436,29 @@ export function DeviceForm() {
             get a demo estimate and can correct every field.
           </p>
           {photoUrl ? (
-            <div className="relative mt-5 overflow-hidden rounded-2xl border border-line bg-[#12382a]">
+            <div className="relative mt-5 aspect-[4/3] max-h-80 w-full overflow-hidden rounded-2xl border border-line bg-[#12382a]">
               {/* Local preview. The optimizer cannot fetch an object URL. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photoUrl}
                 alt={photoFile ? `Preview of ${photoFile.name}` : "Device photo preview"}
-                className="max-h-80 w-full object-contain"
+                className="absolute inset-0 h-full w-full object-contain"
               />
-              {scanning ? <div className="recharge-scan-line" aria-hidden="true" /> : null}
+              {scanning ? (
+                <>
+                  <div className="recharge-scan-line" aria-hidden="true" />
+                  <p
+                    role="status"
+                    className="absolute inset-x-3 bottom-3 rounded-lg bg-paper/95 px-3 py-2 text-sm font-medium text-ink"
+                  >
+                    Reading the device…
+                  </p>
+                </>
+              ) : null}
             </div>
           ) : (
             <label
-              className={`mt-5 flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-forest/30 bg-forest-soft px-6 py-10 text-center focus-within:ring-2 focus-within:ring-forest focus-within:ring-offset-2 focus-within:ring-offset-paper ${focusRing}`}
+              className={`mt-5 flex aspect-[4/3] max-h-80 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-forest/30 bg-forest-soft px-6 py-10 text-center focus-within:ring-2 focus-within:ring-forest focus-within:ring-offset-2 focus-within:ring-offset-paper ${focusRing}`}
             >
               <input
                 ref={fileRef}
@@ -496,11 +506,6 @@ export function DeviceForm() {
               Kept under about 1 MB before upload.
             </p>
           )}
-          {scanning ? (
-            <p role="status" className="mt-3 text-sm font-medium text-ink">
-              Reading the device…
-            </p>
-          ) : null}
           {identifyNote ? (
             <p
               role="status"
@@ -738,10 +743,10 @@ function SaveSuccess({ saved, onAnother }: { saved: SavedState; onAnother: () =>
         {formatPounds(saved.pounds)} out of the landfill, using a typical weight.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/dashboard" className={btnPrimary}>
+        <Link href="/dashboard" prefetch className={btnPrimary}>
           View the dashboard
         </Link>
-        <Link href="/offers" className={btnSecondary}>
+        <Link href="/offers" prefetch className={btnSecondary}>
           View offers
         </Link>
         <button type="button" className={btnSecondary} onClick={onAnother}>

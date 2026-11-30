@@ -23,10 +23,10 @@ export default function MatchingPage() {
           offer. A live buyer network is still sample data.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/log" className={btnPrimary}>
+          <Link href="/log" prefetch className={btnPrimary}>
             Snap a photo
           </Link>
-          <Link href="/offers" className={btnSecondary}>
+          <Link href="/offers" prefetch className={btnSecondary}>
             View offers
           </Link>
         </div>
