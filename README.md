@@ -57,6 +57,14 @@ AI_GATEWAY_MODEL=google/gemini-2.5-flash
 
 On Vercel, the AI Gateway authenticates with OIDC and `AI_GATEWAY_API_KEY` is not required. Do not commit either secret.
 
+## Tests
+
+```bash
+npm test
+```
+
+Vitest covers the demo estimate rules: resale price ranges and sample buyer payouts, device weight, CO2e and impact totals (including an empty log), offer status transitions from requested through paid, and the file-name fallback identifier. Photo compression stays out of this suite because it needs the browser canvas.
+
 ## Deploy to Vercel
 
 Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. OIDC covers the gateway in production.
