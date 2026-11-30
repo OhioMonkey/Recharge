@@ -94,9 +94,13 @@ function withinWindow(observedOn: string, today: string, days: number): boolean 
   return age >= 0 && age <= days;
 }
 
+export function utcDay(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
 export function quoteMarket(
   input: { brand: string; model: string; condition: string },
-  today = "2026-11-30",
+  today = utcDay(),
   catalogData: MarketCatalog = data,
 ): MarketQuote {
   const condition = input.condition === "damaged" || input.condition === "parts_only" ? input.condition : "working";

@@ -52,6 +52,13 @@ describe("market quotes", () => {
     expect(quote.priceConfidence).toBe("medium");
   });
 
+  it("drops a sale once it is older than 90 days", () => {
+    const quote = quoteMarket({ brand: "Dell", model: "Chromebook 3100", condition: "working" }, "2027-02-01", catalog);
+    expect(quote.resaleCount).toBe(0);
+    expect(quote.buybacks).toHaveLength(0);
+    expect(quote.median).toBeNull();
+  });
+
   it("does not match a different model or invent a price", () => {
     const quote = quoteMarket({ brand: "Dell", model: "Chromebook 3110", condition: "working" }, "2026-11-30", catalog);
     expect(quote.resaleCount).toBe(0);
