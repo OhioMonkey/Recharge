@@ -99,8 +99,6 @@ export function co2eKg(deviceType: string, condition: string, quantity: number):
   return unit * factor * Math.max(0, quantity);
 }
 
-const REVENUE_STATUSES = new Set(["accepted", "picked_up", "paid"]);
-
 export function summarizeImpact(devices: Device[], offers: Offer[]): ImpactSummary {
   let pounds = 0;
   let co2eKgTotal = 0;
