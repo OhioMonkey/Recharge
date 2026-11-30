@@ -125,6 +125,20 @@ function writeLocal(offers: Offer[]) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(offers));
 }
 
+export function readStoredOffers(): Offer[] {
+  return readLocal();
+}
+
+export function writeStoredOffers(offers: Offer[]) {
+  if (typeof window === "undefined") {
+    throw new Error("Sample data can only be changed in the browser.");
+  }
+  if (getSupabase()) {
+    throw new Error("Sample mode is off because a school account is connected.");
+  }
+  writeLocal(offers);
+}
+
 export async function listOffers(): Promise<Offer[]> {
   const supabase = getSupabase();
   if (!supabase) {

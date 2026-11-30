@@ -46,6 +46,20 @@ function writeLocal(devices: Device[]) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
 }
 
+export function readStoredDevices(): Device[] {
+  return readLocal();
+}
+
+export function writeStoredDevices(devices: Device[]) {
+  if (typeof window === "undefined") {
+    throw new Error("Sample data can only be changed in the browser.");
+  }
+  if (getSupabase()) {
+    throw new Error("Sample mode is off because a school account is connected.");
+  }
+  writeLocal(devices);
+}
+
 function clean(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed ? trimmed : null;

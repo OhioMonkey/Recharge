@@ -17,8 +17,8 @@ export default function HomePage() {
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem] bg-[radial-gradient(ellipse_at_top,rgba(214,242,106,0.55),transparent_58%)]"
         />
         <div className={`${container} text-center`}>
-          <p className="recharge-rise text-sm font-semibold tracking-[0.18em] text-moss uppercase">
-            Arbiter Hacks · Rethinking Waste
+          <p className="recharge-rise text-sm font-semibold tracking-[0.12em] text-moss uppercase sm:tracking-[0.18em]">
+            Rethinking school e-waste
           </p>
           <h1 className="recharge-rise mx-auto mt-5 max-w-[14ch] font-display text-[3.15rem] leading-[0.94] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-7xl lg:text-[5.4rem]">
             Turn dead tech into dollars, not landfill.

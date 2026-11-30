@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Snap or type a device",
-    body: "A photo is compressed in the browser and sent to a vision model when credentials exist. The form fills in with the result so a person can correct it. Without credentials, or if the call fails, the suggestion is a demo estimate from the file name.",
+    body: "A photo is compressed in the browser and sent to a vision model when credentials exist. The form fills in with the result so a person can correct it. If the photo cannot be read, and the file name does not name a device, Recharge shows a labeled sample estimate instead of guessing a brand or model.",
   },
   {
     title: "See dollars and pounds",
@@ -113,8 +113,8 @@ export default function AboutPage() {
             type, brand, model, and condition rules.
           </p>
         </div>
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-card">
-          <table className="w-full min-w-[28rem] text-left text-sm">
+        <div className="mt-8 max-w-full overflow-x-auto rounded-2xl border border-line bg-card">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Typical weight and reuse CO2e factors by device type
             </caption>
@@ -161,8 +161,9 @@ export default function AboutPage() {
           <p>
             On Vercel, the gateway authenticates with OIDC. Locally, set{" "}
             <span className="text-ink">AI_GATEWAY_API_KEY</span>. The key is never written
-            into the repository. If the key is missing, or the call fails, Recharge falls
-            back to the file-name identifier and labels the result a demo estimate.
+            into the repository. If the key is missing, or the call fails, Recharge does
+            not invent a device. You get a sample estimate labeled as AI identification
+            unavailable, unless the file name itself names a type or brand.
           </p>
           <p>
             A model answer is a guess: device type, brand, model, estimated year, visible

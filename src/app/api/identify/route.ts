@@ -64,6 +64,7 @@ function fromModel(output: z.infer<typeof identificationSchema>): PhotoIdentific
     estimatedYear: output.estimatedYear,
     confidence,
     source: "model",
+    uncertain: false,
     message: `Read from the photo (${percent}% confidence). Correct anything that looks wrong. The dollar range is still a demo estimate.`,
   };
 }

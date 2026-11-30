@@ -1,4 +1,4 @@
-import type { Device, Offer } from "@/lib/types";
+import type { Device, Offer, OfferStatus } from "@/lib/types";
 
 /**
  * Typical unit weights in pounds. These are estimates for storytelling,
@@ -170,4 +170,44 @@ export function cumulativeImpact(devices: Device[]): ImpactPoint[] {
   }
 
   return points.slice(-10);
+}
+
+export type PayoutBreakdown = {
+  counts: Record<OfferStatus, number>;
+  payouts: Record<OfferStatus, number>;
+  /** Accepted, picked up, and paid. This is dashboard revenue. */
+  committed: number;
+  paid: number;
+  /** Requested and offered. Not revenue yet. */
+  inMotion: number;
+};
+
+export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
+  const counts: Record<OfferStatus, number> = {
+    requested: 0,
+    offered: 0,
+    accepted: 0,
+    picked_up: 0,
+    paid: 0,
+  };
+  const payouts: Record<OfferStatus, number> = {
+    requested: 0,
+    offered: 0,
+    accepted: 0,
+    picked_up: 0,
+    paid: 0,
+  };
+
+  for (const offer of offers) {
+    counts[offer.status] += 1;
+    payouts[offer.status] += offer.payout;
+  }
+
+  return {
+    counts,
+    payouts,
+    committed: payouts.accepted + payouts.picked_up + payouts.paid,
+    paid: payouts.paid,
+    inMotion: payouts.requested + payouts.offered,
+  };
 }

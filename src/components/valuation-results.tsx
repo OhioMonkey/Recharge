@@ -27,6 +27,7 @@ export function ValuationResults({
   requesting,
   requestError,
   requestedBuyerName,
+  deferFocus = false,
 }: {
   estimate: ValuationEstimate;
   quotes: BuyerQuote[];
@@ -44,6 +45,7 @@ export function ValuationResults({
   requesting: boolean;
   requestError: string | null;
   requestedBuyerName: string | null;
+  deferFocus?: boolean;
 }) {
   const best = quotes.reduce((max, quote) => Math.max(max, quote.payout), 0);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -52,13 +54,14 @@ export function ValuationResults({
   const selected = quotes.find((quote) => quote.buyer.id === selectedBuyerId) ?? null;
 
   useEffect(() => {
+    if (deferFocus) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     headingRef.current?.scrollIntoView({
       behavior: reduce ? "auto" : "smooth",
       block: "start",
     });
     headingRef.current?.focus();
-  }, [estimate.low, estimate.high, estimate.midpoint]);
+  }, [deferFocus, estimate.low, estimate.high, estimate.midpoint]);
 
   return (
     <section
@@ -191,13 +194,15 @@ export function ValuationResults({
           type="button"
           className={btnPrimary}
           onClick={onRequestOffer}
-          disabled={requesting || saving || stale || !selected}
+          disabled={requesting || saving || stale || !selected || Boolean(requestedBuyerName)}
         >
-          {requesting
-            ? "Requesting…"
-            : selected
-              ? `Request offer from ${selected.buyer.name}`
-              : "Select a buyer"}
+          {requestedBuyerName
+            ? "Offer requested ✓"
+            : requesting
+              ? "Requesting…"
+              : selected
+                ? `Request offer from ${selected.buyer.name}`
+                : "Select a buyer"}
         </button>
         <button
           type="button"
@@ -216,6 +221,16 @@ export function ValuationResults({
           Discard estimate
         </button>
       </div>
+      {requestedBuyerName ? (
+        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center">
+          <p
+            role="status"
+            className="max-w-sm rounded-full bg-forest px-4 py-2 text-center text-sm font-semibold text-lime shadow-lg"
+          >
+            Offer requested ✓
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
