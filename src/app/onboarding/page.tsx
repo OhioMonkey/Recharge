@@ -6,7 +6,8 @@ import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { btnPrimary, card, container, inputClass } from "@/components/ui";
 import { useAccount } from "@/lib/account";
-import { getSupabase } from "@/lib/supabase";
+import { ACCOUNT_SETUP_NOTE } from "@/lib/sample-mode";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export default function OnboardingPage() {
   const account = useAccount();
@@ -47,9 +48,11 @@ export default function OnboardingPage() {
         <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">Onboarding</p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">Create your school</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          {account.email
-            ? `Signed in as ${account.email}. This school owns the devices, photos, and offers you save.`
-            : "Sign in with an email link first. The judge demo on the home page does not need an account."}
+          {!isSupabaseConfigured()
+            ? ACCOUNT_SETUP_NOTE
+            : account.email
+              ? `Signed in as ${account.email}. This school owns the devices, photos, and offers you save.`
+              : "Sign in with an email link first. The judge demo on the home page does not need an account."}
         </p>
         {account.schoolName ? (
           <p className="mt-4 text-sm text-ink">

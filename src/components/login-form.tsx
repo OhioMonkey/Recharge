@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { btnPrimary, describedBy, inputClass } from "@/components/ui";
-import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
+import { ACCOUNT_SETUP_NOTE, SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 type Errors = {
@@ -35,18 +35,14 @@ export function LoginForm() {
 
     if (!configured) {
       setMessageTone("info");
-      setMessage(
-        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
-      );
+      setMessage(ACCOUNT_SETUP_NOTE);
       return;
     }
 
     const supabase = getSupabase();
     if (!supabase) {
       setMessageTone("info");
-      setMessage(
-        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
-      );
+      setMessage(ACCOUNT_SETUP_NOTE);
       return;
     }
 
@@ -110,7 +106,7 @@ export function LoginForm() {
       <p className="text-sm leading-relaxed text-muted">
         {configured
           ? "A magic link signs you in. No password. After that, create your school or accept an invite."
-          : SAMPLE_MODE_NOTE}
+          : `${SAMPLE_MODE_NOTE} ${ACCOUNT_SETUP_NOTE}`}
       </p>
     </form>
   );

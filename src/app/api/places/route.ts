@@ -27,7 +27,8 @@ export async function GET(request: Request) {
     return Response.json(directory);
   } catch (error) {
     if (error instanceof PlaceQueryError) {
-      return Response.json({ error: error.message }, { status: 400 });
+      // 200 so a ZIP that does not exist is a message, not a failed network request in the console.
+      return Response.json({ error: error.message });
     }
     console.error("Shop lookup failed before a directory could be built.");
     return Response.json(

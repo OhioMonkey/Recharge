@@ -26,13 +26,17 @@ export async function fetchPlaceDirectory(input: {
   }
   const response = await fetch(`/api/places?${params}`, { cache: "no-store" });
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message =
-      payload && typeof payload === "object" && typeof (payload as { error?: unknown }).error === "string"
-        ? (payload as { error: string }).error
-        : "Could not look up shops.";
-    throw new Error(message);
-  }
+  return directoryFromPayload(payload, response.ok);
+}
+
+/** Turns a places response into a directory, or throws the message the page should show. */
+export function directoryFromPayload(payload: unknown, ok: boolean): PlaceDirectory {
+  const error =
+    payload && typeof payload === "object" && typeof (payload as { error?: unknown }).error === "string"
+      ? (payload as { error: string }).error
+      : null;
+  if (error && !isDirectory(payload)) throw new Error(error);
+  if (!ok) throw new Error(error ?? "Could not look up shops.");
   if (!isDirectory(payload)) throw new Error("Shop lookup returned an unexpected response.");
   return payload;
 }

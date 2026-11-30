@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { card } from "@/components/ui";
-import { readLastBatchSeconds, SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
+import { SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
+import { useLastBatchSeconds } from "@/lib/use-batch-timer";
 import { listDevices } from "@/lib/devices";
 import { formatCurrency, formatCo2e, formatPounds } from "@/lib/format";
 import { measuredResults, summarizeImpact } from "@/lib/impact";
@@ -14,7 +15,7 @@ export function MeasuredPanel() {
   const [net, setNet] = useState(0);
   const [pounds, setPounds] = useState(0);
   const [co2, setCo2] = useState(0);
-  const [seconds] = useState<number | null>(() => readLastBatchSeconds());
+  const seconds = useLastBatchSeconds();
 
   useEffect(() => {
     let cancelled = false;

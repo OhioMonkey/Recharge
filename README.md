@@ -1,92 +1,72 @@
 # Recharge
 
-Turn your school's dead tech into dollars, not landfill.
+Before a school can recover a dollar from a retired Chromebook, someone has to identify the device, clear the student data, and decide where it goes. Recharge is that record.
 
-Recharge is a school e-waste tracker that matches retired devices to refurbishers and turns disposal into revenue. Schools snap a retired device, see a demo resale range and the pounds it keeps out of a landfill, then request an offer from a sample buyer. The point is reuse, a little revenue, and a record of what used to be thrown out.
+A cart sits in a closet. The dollar is still a guess. Recharge turns one batch into a photo, a wipe attestation, nearby pickup listings, and a file the district can keep. Estimates stay estimates. Money received is only a price a shop actually paid.
 
-## What you can do
+## Try the demo
 
-- Snap a photo (`accept="image/*"` and `capture="environment"` on a phone). The picture is resized in the browser and kept under about 1 MB.
-- Identify the device with a vision model through the Vercel AI Gateway. The result fills in type, brand, model, estimated year, condition, and confidence so a person can correct it.
-- If `AI_GATEWAY_API_KEY` is missing and Vercel OIDC is not available, or the call fails, the form says why and labels the result a sample estimate. It does not pretend the photo was read.
-- See a demo dollar range, a typical weight kept out of the landfill, and the school's running pounds, CO2e, and value.
-- Look up real electronics recyclers, repair shops, and computer shops from OpenStreetMap by ZIP, address, or the browser location. If OpenStreetMap does not respond, the map shows fictional sample shops and says so. Request an offer from one. Status moves requested → offered → accepted → picked up → paid. Buyer replies are simulated.
-- Read the impact dashboard: pounds diverted, CO2e avoided, devices counted for reuse versus recycling, revenue from accepted and paid offers, and a simple chart over time.
+No account and no API key.
 
-Weights, CO2e, and prices are estimates. The [about page](src/app/about/page.tsx) cites the method.
+- Preview of this branch: [recharge-git-cursor-real-shops-and-photo-id-735f-deskside.vercel.app](https://recharge-git-cursor-real-shops-and-photo-id-735f-deskside.vercel.app)
+- Or locally: `npm install && npm run dev`, then open [http://localhost:3000](http://localhost:3000)
 
-## Tech stack
+Press **Try the demo batch**. One sample Chromebook photo opens the log and starts a stopwatch.
 
-- [Next.js](https://nextjs.org) (App Router) with React and TypeScript
-- [Tailwind CSS](https://tailwindcss.com)
-- [Vercel AI SDK](https://ai-sdk.dev) (`ai`) and [Zod](https://zod.dev). Structured photo output uses `generateText` with `Output.object()`, which is the current structured-output API. The gateway model string defaults to `google/gemini-2.5-flash`.
-- [Supabase](https://supabase.com) for `devices` and `offers`, with a browser fallback
-- [Leaflet](https://leafletjs.com/) and OpenStreetMap for the shop map. Shop search uses the public Overpass and Nominatim APIs and needs no key.
+1. Confirm the model and the condition. The dollar range updates when you change them.
+2. Record that the device was wiped and student accounts were removed.
+3. Compare pickup listings. A listing is not a quote until a shop agrees to a price.
+4. Export the school record. The PDF and CSV leave serial numbers out. The clock stops.
 
-If `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing or still the placeholders in `.env.example`, devices and offers stay in `localStorage`.
+The validation quote on the home page is blank on purpose. It stays empty until a refurbisher or a school IT lead says it in their own words.
 
-## Setup
+## How it works
 
-Requirements: Node.js 20.9 or newer. The AI SDK itself asks for Node.js 22 or newer when the identify route runs.
+- A photo is compressed in the browser. With `AI_GATEWAY_API_KEY` or Vercel OIDC, a vision model suggests the type, brand, and model. Without a key, the form says so and uses the file name, marked uncertain.
+- Condition stays blank until a person chooses it. Year changes the estimate. An asset tag stays on the school record and is not shown to a shop.
+- Shop search uses OpenStreetMap (Overpass, then Nominatim). It needs no key. If the directory does not respond, the map says the shops are fictional samples.
+- A practice request never contacts a shop and never counts as money received. A signed-in school can download a quote request with no serial numbers and open a mail draft when the listing has an email.
+- The dashboard separates measured results (devices logged, verified reuse, net payout, time from photo to export) from projected pounds and CO2e.
 
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
+## Impact
 
-Open [http://localhost:3000](http://localhost:3000). You can leave `.env.local` as placeholders and use the in-browser store.
+One school. One refurbisher. One retired batch.
 
-### Supabase
+Measured: how many devices were logged, how many working devices a shop picked up or paid for, the net payout after a fee the school entered, and the stopwatch from the first photo to the export. The comparison with a spreadsheet uses a 15-minute planning assumption, not a study.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run [`supabase/migrations/20261129230000_create_devices.sql`](supabase/migrations/20261129230000_create_devices.sql) and then [`supabase/migrations/20261129233000_create_offers.sql`](supabase/migrations/20261129233000_create_offers.sql).
-3. Copy the project URL and the anon key into `.env.local`.
-4. Restart `npm run dev`.
+Projected: typical weights and published averages for waste diverted and CO2e avoided. Those figures are labeled as projections.
 
-The first two migrations are the open demo. [`supabase/migrations/20261130120000_school_columns_and_rls.sql`](supabase/migrations/20261130120000_school_columns_and_rls.sql) adds brand, model, serial number, year, asset tag, and wipe attestation as real columns, then turns on per-school row-level security. Anonymous clients cannot read or write after that migration. Apply it yourself in the SQL editor. Do not run it against a project that still needs the open demo policies. A signed-in school member can only see rows for their school, and inserts must include that `school_id`.
-
-### Photo identification
-
-```bash
-# optional, local only
-AI_GATEWAY_API_KEY=your-gateway-key
-# optional override
-AI_GATEWAY_MODEL=google/gemini-2.5-flash
-```
-
-On Vercel, the AI Gateway can authenticate with OIDC when Secure backend access is enabled under Project → Settings → Security. Otherwise set `AI_GATEWAY_API_KEY` in the project environment. Do not commit either secret. Shop lookup does not need an API key.
-
-## Tests
-
-```bash
-npm test
-```
-
-Vitest covers the demo estimate rules: resale price ranges and sample buyer payouts, device weight, CO2e and impact totals (including an empty log), offer status transitions from requested through paid, and the file-name fallback identifier. Photo compression stays out of this suite because it needs the browser canvas.
+This is aimed at the Arbiter Hacks v1 theme track, Rethinking Waste. The criteria are impact on the waste problem (35%), technical execution (25%), feasibility (20%), and presentation and demo clarity (20%). The demo is the one-minute batch. The production path is a school account, a private photo, and a quote a real shop can answer.
 
 ## Go live for a real school
 
-The judge demo needs none of this. "Try the 2-minute demo" on the home page loads a fictional school in the browser.
+The demo needs none of this.
 
 1. Create a new Supabase project. Do not reuse a project that already holds other data.
-2. In Authentication → Providers, turn on Email. In URL configuration, set Site URL to the Vercel domain and add `https://your-domain/login` as a redirect URL. Magic links use Supabase's email. For a real inbox volume, add custom SMTP under Authentication → Emails.
+2. In Authentication → Providers, turn on Email. Set the Site URL to the Vercel domain and add `https://your-domain/login` as a redirect URL. For a real inbox, add custom SMTP under Authentication → Emails.
 3. In the SQL editor, run these files in order. Do not run them from the app.
    - `supabase/migrations/20261129230000_create_devices.sql`
    - `supabase/migrations/20261129233000_create_offers.sql`
    - `supabase/migrations/20261130120000_school_columns_and_rls.sql`
    - `supabase/migrations/20261130210000_accounts_storage_quotes.sql`
-4. Confirm the private Storage bucket `device-photos` exists.
+4. Confirm the private Storage bucket `device-photos` exists. Anonymous clients cannot read or write it.
 5. On Vercel → Project → Settings → Environment Variables, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Project Settings → API. Never add the service role key.
-6. For photo identification, set `AI_GATEWAY_API_KEY`, or enable OIDC under Project → Settings → Security. `AI_GATEWAY_MODEL` is optional.
-7. Redeploy. Open Sign in, request a magic link, then create the school and invite staff from the invite page. Logging a device while signed in saves the row, the photo, and the attestation to that school. Request quote downloads a PDF with no serial numbers and opens a mail draft when the listing has an email. Enter the shop's price when it replies. Only a paid, non-demo amount counts as money received.
+6. For photo identification, set `AI_GATEWAY_API_KEY`, or enable OIDC under Project → Settings → Security. `AI_GATEWAY_MODEL` is optional and defaults to `google/gemini-2.5-flash`.
+7. Redeploy. Open Sign in, request a magic link, create the school, and invite staff. A device saved while signed in, including the photo and the wipe attestation, belongs to that school. Enter the shop's price when it replies. Only a paid, non-demo amount counts as money received.
 
-## Deploy to Vercel
+Shop lookup does not need an API key.
 
-Import this repository. The framework preset is Next.js. Add the `NEXT_PUBLIC_` Supabase variables if the deployed app should share a database. Without them, each visitor gets the browser fallback. For photo identification, set `AI_GATEWAY_API_KEY` or enable OIDC federation. `AI_GATEWAY_MODEL` is optional and defaults to `google/gemini-2.5-flash`.
+## Tech
 
-## AI use
+Next.js (App Router), React, TypeScript, Tailwind CSS, the Vercel AI SDK with Zod, Supabase, and Leaflet. Photo identification uses `generateText` with `Output.object()`. Weights, prices, and CO2e are rules and published averages. The [about page](src/app/about/page.tsx) cites the method.
 
-The product calls a vision model, through the Vercel AI Gateway, to guess what is in a device photo. That guess is shown for correction and labeled a demo estimate when the model is not used. Prices, buyer responses, weights, and CO2e are rules and published averages, not model output.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+npm test
+```
 
-AI coding tools were used to help build this app.
+Node.js 20.9 or newer. The AI SDK asks for Node.js 22 or newer when the identify route runs. Leave `.env.local` as the placeholders in `.env.example` and the log stays in the browser.
+
+AI coding tools were used to help build this app. The product calls a vision model only to suggest what is in a photo. A person corrects that suggestion.

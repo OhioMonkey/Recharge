@@ -6,7 +6,8 @@ import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, card } from "@/components/ui";
 import { ImpactChart } from "@/components/impact-chart";
-import { readLastBatchSeconds, SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
+import { SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
+import { useLastBatchSeconds } from "@/lib/use-batch-timer";
 import { deviceSource, listDevices } from "@/lib/devices";
 import { formatCo2e, formatCurrency, formatPounds, formatRange, formatWhen } from "@/lib/format";
 import { cumulativeImpact, measuredResults, summarizeImpact, type ImpactSummary } from "@/lib/impact";
@@ -17,7 +18,7 @@ import { conditionLabel, type Device, type Offer } from "@/lib/types";
 
 function MeasuredRow({ devices, offers }: { devices: Device[]; offers: Offer[] }) {
   const measured = measuredResults(devices, offers);
-  const [seconds] = useState<number | null>(() => readLastBatchSeconds());
+  const seconds = useLastBatchSeconds();
   return (
     <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Stat label="Devices logged" value={String(measured.devicesLogged)} hint="Rows in this log." />

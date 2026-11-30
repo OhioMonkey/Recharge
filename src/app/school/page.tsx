@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { btnPrimary, card, container, inputClass } from "@/components/ui";
 import { useAccount } from "@/lib/account";
-import { getSupabase } from "@/lib/supabase";
+import { ACCOUNT_SETUP_NOTE } from "@/lib/sample-mode";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export default function SchoolPage() {
   const account = useAccount();
@@ -48,9 +49,11 @@ export default function SchoolPage() {
         <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">Staff</p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">Invite a colleague</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          {account.schoolName
-            ? `${account.schoolName}. Send the link. They sign in with the same email and join this school.`
-            : "Sign in and create a school first."}
+          {!isSupabaseConfigured()
+            ? ACCOUNT_SETUP_NOTE
+            : account.schoolName
+              ? `${account.schoolName}. Send the link. They sign in with the same email and join this school.`
+              : "Sign in and create a school first."}
         </p>
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
           <Field id="staff_email" label="Staff email" required>
