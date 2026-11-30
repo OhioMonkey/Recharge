@@ -259,6 +259,18 @@ export function nearestBuyers(buyers: Buyer[], origin: PlaceOrigin, limit = 12):
   return unique.slice(0, limit);
 }
 
+/** Reuse a cached shop list without keeping the previous search's coordinates. */
+export function directoryForOrigin(cached: PlaceDirectory, origin: PlaceOrigin): PlaceDirectory {
+  return {
+    ...cached,
+    origin,
+    message:
+      cached.source === "sample"
+        ? cached.message
+        : directoryMessage(cached.buyers.length, origin, cached.provider),
+  };
+}
+
 export function directoryMessage(count: number, origin: PlaceOrigin, provider: PlaceProvider): string {
   const where = origin.label;
   if (count === 0) {

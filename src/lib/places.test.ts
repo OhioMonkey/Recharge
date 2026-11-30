@@ -5,9 +5,11 @@ import {
   buyerFromNominatim,
   buyerFromOverpass,
   classifyShop,
+  directoryForOrigin,
   directoryMessage,
   nearestBuyers,
   sampleDirectory,
+  type PlaceDirectory,
 } from "@/lib/places";
 
 const ORIGIN: PlaceOrigin = { label: "94025, Menlo Park", lat: 37.4538, lng: -122.1896 };
@@ -142,6 +144,34 @@ describe("directory results", () => {
     expect(sample.buyers.every((buyer) => buyer.source === "sample")).toBe(true);
     expect(directoryMessage(0, ORIGIN, "overpass")).toContain("No electronics recyclers");
     expect(directoryMessage(2, ORIGIN, "nominatim")).toContain("place search");
+  });
+
+  it("keeps the current search coordinates when a nearby result is cached", () => {
+    const cached: PlaceDirectory = {
+      source: "openstreetmap",
+      provider: "nominatim",
+      message: "1 real shop within 15 miles of First, from OpenStreetMap. Payouts are estimates, not live bids.",
+      origin: { label: "First", lat: 37.45, lng: -122.18 },
+      buyers: [
+        {
+          id: "osm-node-1",
+          name: "Near Shop",
+          kind: "reseller",
+          city: "Menlo Park",
+          lat: 37.46,
+          lng: -122.18,
+          workingShare: 0.5,
+          partsShare: 0.3,
+          source: "openstreetmap",
+        },
+      ],
+    };
+    const current = { label: "Second", lat: 37.454, lng: -122.184 };
+    const next = directoryForOrigin(cached, current);
+    expect(next.origin).toEqual(current);
+    expect(next.origin.lat).not.toBe(cached.origin.lat);
+    expect(next.message).toContain("Second");
+    expect(next.buyers[0]?.name).toBe("Near Shop");
   });
 
   it("measures payout distance from the searched origin", () => {

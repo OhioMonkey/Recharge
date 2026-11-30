@@ -83,7 +83,7 @@ export function SiteHeader() {
               Saved only on this device
             </p>
           ) : null}
-          <button type="button" className={btnSecondary} onClick={() => void exportLog()}>
+          <button type="button" className={btnSecondary} onClick={() => void exportLog()} title="School log for district approval. Not a file for buyers.">
             Export log
           </button>
           {exportNote ? <p className="sr-only" role="status">{exportNote}</p> : null}

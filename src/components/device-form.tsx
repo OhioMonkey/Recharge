@@ -35,6 +35,11 @@ type FormState = {
   quantity: string;
   notes: string;
   assetTag: string;
+  dispositionApprovedBy: string;
+  wipeAttestedBy: string;
+  dispositionReference: string;
+  pickupFee: string;
+  otherFee: string;
 };
 
 type FieldErrors = Partial<Record<keyof FormState | "photo", string>>;
@@ -62,6 +67,11 @@ const EMPTY: FormState = {
   quantity: "1",
   notes: "",
   assetTag: "",
+  dispositionApprovedBy: "",
+  wipeAttestedBy: "",
+  dispositionReference: "",
+  pickupFee: "",
+  otherFee: "",
 };
 
 const VALUATION_FIELDS: (keyof FormState)[] = [
@@ -381,6 +391,14 @@ export function DeviceForm() {
     return quantity <= 1 || sameUnits;
   }
 
+  function feeOrNull(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value < 0) return null;
+    return Math.round(value * 100) / 100;
+  }
+
   function logKey(midpoint: number) {
     return [
       form.deviceType,
@@ -390,6 +408,11 @@ export function DeviceForm() {
       form.quantity.trim(),
       form.serial.trim(),
       form.assetTag.trim(),
+      form.dispositionApprovedBy.trim(),
+      form.wipeAttestedBy.trim(),
+      form.dispositionReference.trim(),
+      form.pickupFee.trim(),
+      form.otherFee.trim(),
       form.year.trim(),
       form.notes.trim(),
       String(sameUnits),
@@ -411,6 +434,11 @@ export function DeviceForm() {
       model: form.model,
       serial_number: form.serial,
       asset_tag: form.assetTag,
+      disposition_approved_by: form.dispositionApprovedBy,
+      wipe_attested_by: form.wipeAttestedBy,
+      disposition_reference: form.dispositionReference,
+      pickup_fee: feeOrNull(form.pickupFee),
+      other_fee: feeOrNull(form.otherFee),
       estimated_year: year === false ? null : year,
       uniform_lot: Number(form.quantity) > 1 ? sameUnits : null,
       value_low: low,
@@ -496,6 +524,11 @@ export function DeviceForm() {
       await patchDevice(deviceId, {
         wiped_attested: true,
         wiped_attested_at: attestedAt,
+        wipe_attested_by: form.wipeAttestedBy,
+        disposition_approved_by: form.dispositionApprovedBy,
+        disposition_reference: form.dispositionReference,
+        pickup_fee: feeOrNull(form.pickupFee),
+        other_fee: feeOrNull(form.otherFee),
         uniform_lot: parsed.quantity > 1 ? true : null,
         asset_tag: form.assetTag,
       });
@@ -818,7 +851,7 @@ export function DeviceForm() {
             <Field
               id="serial"
               label="Serial number"
-              hint="Optional. Kept with the log. It is not sent to a buyer."
+              hint="Optional. School log only. It is left off listings, offers, and any file meant for a buyer."
               error={errors.serial}
             >
               <input
@@ -849,6 +882,77 @@ export function DeviceForm() {
                 aria-invalid={errors.assetTag ? true : undefined}
                 aria-describedby={describedBy("asset_tag", true, Boolean(errors.assetTag))}
                 className={inputClass(Boolean(errors.assetTag))}
+              />
+            </Field>
+            <Field
+              id="disposition_approved_by"
+              label="Disposition approved by"
+              hint="Optional. The person who approved sending these devices out. Kept on the school log."
+            >
+              <input
+                id="disposition_approved_by"
+                name="disposition_approved_by"
+                value={form.dispositionApprovedBy}
+                onChange={(event) => update("dispositionApprovedBy", event.target.value)}
+                autoComplete="name"
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="wipe_attested_by"
+              label="Wipe attested by"
+              hint="Optional. Who confirmed student accounts were removed. The time is stored when you simulate a request."
+            >
+              <input
+                id="wipe_attested_by"
+                name="wipe_attested_by"
+                value={form.wipeAttestedBy}
+                onChange={(event) => update("wipeAttestedBy", event.target.value)}
+                autoComplete="name"
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="disposition_reference"
+              label="Pickup receipt or certificate"
+              hint="Optional. A pickup receipt or recycling certificate reference for the district file."
+            >
+              <input
+                id="disposition_reference"
+                name="disposition_reference"
+                value={form.dispositionReference}
+                onChange={(event) => update("dispositionReference", event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="pickup_fee"
+              label="Pickup fee"
+              hint="Optional. Leave blank when the fee is unknown. A blank fee means no net payout is shown."
+            >
+              <input
+                id="pickup_fee"
+                name="pickup_fee"
+                inputMode="decimal"
+                value={form.pickupFee}
+                onChange={(event) => update("pickupFee", event.target.value)}
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="other_fee"
+              label="Other fees"
+              hint="Optional. Leave blank when unknown."
+            >
+              <input
+                id="other_fee"
+                name="other_fee"
+                inputMode="decimal"
+                value={form.otherFee}
+                onChange={(event) => update("otherFee", event.target.value)}
+                className={inputClass()}
               />
             </Field>
             <Field
@@ -932,6 +1036,8 @@ export function DeviceForm() {
           sameUnits={sameUnits}
           onSameUnits={setSameUnits}
           saved={saved !== null}
+          pickupFee={feeOrNull(form.pickupFee)}
+          otherFee={feeOrNull(form.otherFee)}
           onReset={reset}
         />
       ) : null}

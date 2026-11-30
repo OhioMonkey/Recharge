@@ -35,6 +35,8 @@ export function ValuationResults({
   onSameUnits,
   saved,
   onReset,
+  pickupFee = null,
+  otherFee = null,
 }: {
   estimate: ValuationEstimate;
   quotes: BuyerQuote[];
@@ -60,6 +62,8 @@ export function ValuationResults({
   onSameUnits: (value: boolean) => void;
   saved: boolean;
   onReset: () => void;
+  pickupFee?: number | null;
+  otherFee?: number | null;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pounds = weightLbs(deviceType, quantity);
@@ -118,8 +122,9 @@ export function ValuationResults({
       <div className="mt-8">
         <h3 className="text-lg font-semibold text-ink">Pick a shop</h3>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-          Search for electronics recyclers, repair shops, and computer shops near the
-          school. Select one, then request an offer. The dollar amount is still an estimate.
+          These are listings, not quotes. A shop has not agreed to a price. The dollar
+          amount is our estimate. Money received is recorded separately and does not
+          include this number.
         </p>
         <div className="mt-4">
           <ShopSearch
@@ -134,6 +139,8 @@ export function ValuationResults({
             selectedId={selectedBuyerId}
             onSelect={onSelectBuyer}
             onQuotes={onShopQuotes}
+            pickupFee={pickupFee}
+            otherFee={otherFee}
           />
         </div>
       </div>
@@ -195,7 +202,7 @@ export function ValuationResults({
           </label>
         ) : null}
         <p className="text-sm leading-relaxed text-muted">
-          Request offer is a demo. No shop is contacted, and the payout is not money the school has collected.
+          Simulate request does not ask the listing for a quote and does not record money received.
         </p>
       </div>
 

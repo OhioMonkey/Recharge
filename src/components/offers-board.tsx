@@ -105,8 +105,8 @@ export function OffersBoard() {
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink">
             Recharge saved this request so you can practice the status path. Nothing was sent to a shop.
-            The buttons below are simulated. Amounts that reach accepted, picked up, or paid are demo revenue,
-            not money the school has collected.
+            The buttons below are simulated. Amounts that reach accepted, picked up, or paid are demo payouts.
+            They are not quotes, and they are not money the school has received.
           </p>
         </section>
       ) : null}
@@ -117,7 +117,7 @@ export function OffersBoard() {
             : containsSampleSchool([], offers)
               ? `${SAMPLE_MODE_NOTE} Buyer replies are simulated. These offers are fictional ${SAMPLE_SCHOOL_NAME} data.`
               : `${SAMPLE_MODE_NOTE} Buyer replies are simulated.`}{" "}
-          Accepted, picked up, and paid offers count as demo revenue. No buyer is contacted.
+          Accepted, picked up, and paid amounts are demo payouts. They are not quotes and they are not money received.
         </p>
         {source === "local" && containsSampleSchool([], offers) ? (
           <SampleSchoolActions intent="clear" onDone={applyStored} />
@@ -201,7 +201,7 @@ export function OffersBoard() {
                       {busy ? "Updating…" : action}
                     </button>
                   ) : (
-                    <p className="text-sm text-muted">Paid in the demo. This payout is demo revenue, not cash collected.</p>
+                    <p className="text-sm text-muted">Paid in the demo. This payout is not money received.</p>
                   )}
                 </div>
               </li>

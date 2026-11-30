@@ -16,7 +16,7 @@ export default function OffersPage() {
       <PageIntro
         eyebrow="Offers"
         title="From a photo to a payout."
-        description="A request is a demo. No shop is contacted. Status moves from requested to offered, accepted, picked up, and paid only when you press the simulated buttons. Accepted and paid amounts are demo revenue."
+        description="A request is a demo. Listings have not agreed to quote. Simulated statuses are not money received."
       />
       <Suspense fallback={null}>
         <OffersBoard />

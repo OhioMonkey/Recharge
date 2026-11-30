@@ -20,11 +20,16 @@ type DeviceRow = {
   value_high?: number | string | null;
   wiped_attested?: boolean | null;
   wiped_attested_at?: string | null;
+  wipe_attested_by?: string | null;
+  disposition_approved_by?: string | null;
+  disposition_reference?: string | null;
+  pickup_fee?: number | string | null;
+  other_fee?: number | string | null;
   uniform_lot?: boolean | null;
 };
 
 const DEVICE_COLUMNS =
-  "id, device_type, condition, quantity, estimated_value, notes, created_at, brand, model, serial_number, asset_tag, estimated_year, value_low, value_high, wiped_attested, wiped_attested_at, uniform_lot";
+  "id, device_type, condition, quantity, estimated_value, notes, created_at, brand, model, serial_number, asset_tag, estimated_year, value_low, value_high, wiped_attested, wiped_attested_at, wipe_attested_by, disposition_approved_by, disposition_reference, pickup_fee, other_fee, uniform_lot";
 
 function toDevice(row: DeviceRow): Device {
   return {
@@ -44,6 +49,11 @@ function toDevice(row: DeviceRow): Device {
     value_high: row.value_high == null ? null : Number(row.value_high),
     wiped_attested: row.wiped_attested === true,
     wiped_attested_at: row.wiped_attested_at ?? null,
+    wipe_attested_by: row.wipe_attested_by ?? null,
+    disposition_approved_by: row.disposition_approved_by ?? null,
+    disposition_reference: row.disposition_reference ?? null,
+    pickup_fee: row.pickup_fee == null ? null : Number(row.pickup_fee),
+    other_fee: row.other_fee == null ? null : Number(row.other_fee),
     uniform_lot: row.uniform_lot ?? null,
   };
 }
@@ -100,6 +110,11 @@ function deviceRecord(input: NewDevice) {
     value_high: input.value_high ?? null,
     wiped_attested: input.wiped_attested === true,
     wiped_attested_at: input.wiped_attested_at ?? null,
+    wipe_attested_by: clean(input.wipe_attested_by),
+    disposition_approved_by: clean(input.disposition_approved_by),
+    disposition_reference: clean(input.disposition_reference),
+    pickup_fee: input.pickup_fee ?? null,
+    other_fee: input.other_fee ?? null,
     uniform_lot: input.uniform_lot ?? null,
   };
 }
@@ -158,6 +173,15 @@ export async function patchDevice(id: string, patch: Partial<NewDevice>): Promis
     ...(patch.estimated_year !== undefined ? { estimated_year: patch.estimated_year } : {}),
     ...(patch.wiped_attested !== undefined ? { wiped_attested: patch.wiped_attested === true } : {}),
     ...(patch.wiped_attested_at !== undefined ? { wiped_attested_at: patch.wiped_attested_at } : {}),
+    ...(patch.wipe_attested_by !== undefined ? { wipe_attested_by: clean(patch.wipe_attested_by) } : {}),
+    ...(patch.disposition_approved_by !== undefined
+      ? { disposition_approved_by: clean(patch.disposition_approved_by) }
+      : {}),
+    ...(patch.disposition_reference !== undefined
+      ? { disposition_reference: clean(patch.disposition_reference) }
+      : {}),
+    ...(patch.pickup_fee !== undefined ? { pickup_fee: patch.pickup_fee } : {}),
+    ...(patch.other_fee !== undefined ? { other_fee: patch.other_fee } : {}),
     ...(patch.uniform_lot !== undefined ? { uniform_lot: patch.uniform_lot } : {}),
     ...(patch.value_low !== undefined ? { value_low: patch.value_low } : {}),
     ...(patch.value_high !== undefined ? { value_high: patch.value_high } : {}),

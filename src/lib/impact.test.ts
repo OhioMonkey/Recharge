@@ -104,8 +104,12 @@ describe("summarizeImpact", () => {
     expect(summary.pounds).toBeCloseTo(8.8);
     expect(summary.co2eKg).toBeCloseTo(446.75);
     expect(summary.estimatedDollars).toBe(320);
-    expect(summary.revenueDollars).toBe(130);
-    expect(summary.paidDollars).toBe(40);
+    expect(summary.revenueDollars).toBe(0);
+    expect(summary.paidDollars).toBe(0);
+
+    const received = summarizeImpact([], [{ ...offer("paid", 40), simulated: false }]);
+    expect(received.revenueDollars).toBe(40);
+    expect(received.paidDollars).toBe(40);
   });
 });
 

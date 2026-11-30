@@ -35,7 +35,14 @@ export type PlaceOrigin = {
 export type BuyerQuote = {
   buyer: Buyer;
   distanceMiles: number;
+  /** Gross estimate. A listing has not agreed to this number. */
   payout: number;
+  /** Null when a pickup fee was not provided. */
+  pickupFee: number | null;
+  /** Null when other fees were not provided. */
+  otherFee: number | null;
+  /** Gross minus known fees. Null when no fee is known, so a net is not invented. */
+  netPayout: number | null;
 };
 
 /** Distances are measured from this sample Menlo Park campus. */
@@ -134,12 +141,27 @@ function payoutShare(buyer: Buyer, condition: string): number {
   return (buyer.workingShare + buyer.partsShare) / 2;
 }
 
+export function netAfterFees(
+  gross: number,
+  pickupFee: number | null,
+  otherFee: number | null,
+): number | null {
+  if (pickupFee == null && otherFee == null) return null;
+  const pickup = pickupFee ?? 0;
+  const other = otherFee ?? 0;
+  if (pickup < 0 || other < 0) return null;
+  return Math.max(0, gross - pickup - other);
+}
+
 export function quoteBuyersAt(
   buyers: Buyer[],
   origin: { lat: number; lng: number },
   input: ValuationInput,
   estimate: ValuationEstimate,
+  fees: { pickupFee?: number | null; otherFee?: number | null } = {},
 ): BuyerQuote[] {
+  const pickupFee = fees.pickupFee ?? null;
+  const otherFee = fees.otherFee ?? null;
   return buyers
     .map((buyer) => {
       const miles = distanceMiles(origin.lat, origin.lng, buyer.lat, buyer.lng);
@@ -150,6 +172,9 @@ export function quoteBuyersAt(
         buyer,
         distanceMiles: Math.round(miles * 10) / 10,
         payout,
+        pickupFee,
+        otherFee,
+        netPayout: netAfterFees(payout, pickupFee, otherFee),
       };
     })
     .sort(
@@ -161,8 +186,9 @@ export function quoteBuyersAt(
 export function quoteMockBuyers(
   input: ValuationInput,
   estimate: ValuationEstimate,
+  fees: { pickupFee?: number | null; otherFee?: number | null } = {},
 ): BuyerQuote[] {
-  return quoteBuyersAt(MOCK_BUYERS, SAMPLE_CAMPUS, input, estimate);
+  return quoteBuyersAt(MOCK_BUYERS, SAMPLE_CAMPUS, input, estimate, fees);
 }
 
 export const mockBuyerProvider: BuyerProvider = {

@@ -35,6 +35,14 @@ export type Device = {
   value_high?: number | null;
   wiped_attested?: boolean;
   wiped_attested_at?: string | null;
+  /** Person who attested that student accounts were removed. */
+  wipe_attested_by?: string | null;
+  /** Person who approved sending the devices out. */
+  disposition_approved_by?: string | null;
+  /** Pickup receipt or recycling certificate reference. */
+  disposition_reference?: string | null;
+  pickup_fee?: number | null;
+  other_fee?: number | null;
   /** True when quantity > 1 and staff confirmed one model and condition. */
   uniform_lot?: boolean | null;
 };
@@ -54,6 +62,11 @@ export type NewDevice = {
   value_high?: number | null;
   wiped_attested?: boolean;
   wiped_attested_at?: string | null;
+  wipe_attested_by?: string | null;
+  disposition_approved_by?: string | null;
+  disposition_reference?: string | null;
+  pickup_fee?: number | null;
+  other_fee?: number | null;
   uniform_lot?: boolean | null;
 };
 

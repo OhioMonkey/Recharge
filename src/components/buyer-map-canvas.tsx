@@ -133,7 +133,12 @@ export default function BuyerMapCanvas({
               {formatMiles(offer.distanceMiles)} from {origin.sample ? "the sample campus" : origin.label}
             </p>
             <p className="font-semibold text-forest">
-              Estimated payout {formatCurrency(offer.payout)}
+              Estimate {formatCurrency(offer.payout)}. Not a quote.
+            </p>
+            <p>
+              {offer.netPayout == null
+                ? "Fees unknown. Net payout is not shown."
+                : `Net after fees ${formatCurrency(offer.netPayout)}.`}
             </p>
             {offer.buyer.website ? (
               <p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteMockBuyers } from "@/lib/buyers";
+import { netAfterFees, quoteMockBuyers } from "@/lib/buyers";
 import { mockEstimate, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
 
 function input(overrides: Partial<ValuationInput> = {}): ValuationInput {
@@ -107,5 +107,8 @@ describe("quoteMockBuyers", () => {
 
     const none = quoteMockBuyers(input(), { ...estimate, midpoint: 0, low: 0, high: 0 });
     expect(none.every((quote) => quote.payout === 0)).toBe(true);
+    expect(working.every((quote) => quote.netPayout === null)).toBe(true);
+    expect(netAfterFees(100, 25, 10)).toBe(65);
+    expect(netAfterFees(100, null, null)).toBeNull();
   });
 });

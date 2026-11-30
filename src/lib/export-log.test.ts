@@ -18,6 +18,10 @@ const device: Device = {
   value_low: 80,
   value_high: 120,
   wiped_attested: true,
+  wiped_attested_at: "2026-11-30T20:00:00.000Z",
+  wipe_attested_by: "Ada Lovelace",
+  disposition_approved_by: "Grace Hopper",
+  disposition_reference: "CERT-19",
   uniform_lot: true,
 };
 
@@ -28,6 +32,10 @@ describe("devicesToCsv", () => {
     expect(csv).toContain('"Cart ""2"""');
     expect(csv).toContain("\"'=CMD\"");
     expect(csv).toContain("Dell");
+    expect(csv).toContain("Ada Lovelace");
+    expect(csv).toContain("Grace Hopper");
+    expect(csv).toContain("CERT-19");
+    expect(csv).toContain("2026-11-30T20:00:00.000Z");
     expect(csv).not.toContain(",=CMD");
   });
 });

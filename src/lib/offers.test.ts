@@ -4,8 +4,9 @@ import {
   nextOfferStatus,
   offerActionLabel,
   offerStatusLabel,
+  publicOfferFields,
 } from "@/lib/offers";
-import { OFFER_STATUSES, type OfferStatus } from "@/lib/types";
+import { OFFER_STATUSES, type NewOffer, type OfferStatus } from "@/lib/types";
 
 describe("offer status transitions", () => {
   it("advances one step from requested through paid", () => {
@@ -37,5 +38,20 @@ describe("offer status transitions", () => {
     expect(offerActionLabel("accepted")).toBe("Simulate pickup");
     expect(offerActionLabel("picked_up")).toBe("Simulate payment");
     expect(offerActionLabel("paid")).toBeNull();
+  });
+
+  it("strips a serial number before an offer can be shown to a buyer", () => {
+    const offer = publicOfferFields({
+      device_type: "Laptop",
+      condition: "working",
+      quantity: 1,
+      buyer_id: "listing-1",
+      buyer_name: "Central Computers",
+      payout: 40,
+      estimated_value: 80,
+      serial_number: "SN-SECRET",
+    } as NewOffer & { serial_number: string });
+    expect(offer).not.toHaveProperty("serial_number");
+    expect(JSON.stringify(offer)).not.toContain("SN-SECRET");
   });
 });

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BuyerMap } from "@/components/buyer-map";
 import { btnPrimary, btnSecondary, inputClass } from "@/components/ui";
 import { buyerKindLabel, quoteBuyersAt, quoteMockBuyers, type BuyerQuote } from "@/lib/buyers";
 import { formatCurrency, formatMiles } from "@/lib/format";
+import { takeLatest } from "@/lib/lookup-generation";
 import { fetchPlaceDirectory } from "@/lib/place-client";
 import { sampleDirectory, type PlaceDirectory } from "@/lib/places";
 import type { ValuationEstimate, ValuationInput } from "@/lib/valuation";
@@ -42,30 +43,36 @@ export function ShopSearch({
   selectedId = null,
   onSelect,
   onQuotes,
+  pickupFee = null,
+  otherFee = null,
 }: {
   input: ValuationInput;
   estimate: ValuationEstimate;
   selectedId?: string | null;
   onSelect?: (buyerId: string) => void;
   onQuotes?: (quotes: BuyerQuote[]) => void;
+  pickupFee?: number | null;
+  otherFee?: number | null;
 }) {
   const [query, setQuery] = useState("");
   const [directory, setDirectory] = useState<PlaceDirectory | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
+  const lookupGeneration = useRef(0);
   const { deviceType, brand, model, condition, quantity } = input;
   const { low, midpoint, high, summary } = estimate;
 
   const quotes = useMemo(() => {
     const valuationInput: ValuationInput = { deviceType, brand, model, condition, quantity };
     const valuation: ValuationEstimate = { low, midpoint, high, summary };
+    const fees = { pickupFee, otherFee };
     if (!directory || directory.buyers.length === 0) {
       if (directory && directory.source === "openstreetmap") return [];
-      return quoteMockBuyers(valuationInput, valuation);
+      return quoteMockBuyers(valuationInput, valuation, fees);
     }
-    return quoteBuyersAt(directory.buyers, directory.origin, valuationInput, valuation);
-  }, [directory, deviceType, brand, model, condition, quantity, low, midpoint, high, summary]);
+    return quoteBuyersAt(directory.buyers, directory.origin, valuationInput, valuation, fees);
+  }, [directory, deviceType, brand, model, condition, quantity, low, midpoint, high, summary, pickupFee, otherFee]);
 
   useEffect(() => {
     onQuotes?.(quotes);
@@ -80,11 +87,11 @@ export function ShopSearch({
           ? { query: saved.query }
           : null;
     if (!place) return;
-    let cancelled = false;
+    const generation = ++lookupGeneration.current;
     void (async () => {
       try {
         const next = await fetchPlaceDirectory(place);
-        if (cancelled) return;
+        if (!takeLatest(lookupGeneration.current, { generation, value: next })) return;
         setQuery(place.query?.trim() || next.origin.label);
         setDirectory(next);
         writeSavedPlace({
@@ -93,7 +100,7 @@ export function ShopSearch({
           lng: place.lng ?? next.origin.lng,
         });
       } catch (caught) {
-        if (cancelled) return;
+        if (lookupGeneration.current !== generation) return;
         const message = caught instanceof Error ? caught.message : "Could not look up shops.";
         setError(message);
         setDirectory(
@@ -101,16 +108,15 @@ export function ShopSearch({
         );
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   async function lookup(place: { query?: string; lat?: number; lng?: number }) {
+    const generation = ++lookupGeneration.current;
     setLoading(true);
     setError(null);
     try {
       const next = await fetchPlaceDirectory(place);
+      if (!takeLatest(lookupGeneration.current, { generation, value: next })) return;
       setDirectory(next);
       writeSavedPlace({
         query: place.query?.trim() || next.origin.label,
@@ -118,11 +124,12 @@ export function ShopSearch({
         lng: place.lng ?? next.origin.lng,
       });
     } catch (caught) {
+      if (lookupGeneration.current !== generation) return;
       const message = caught instanceof Error ? caught.message : "Could not look up shops.";
       setError(message);
       setDirectory(sampleDirectory(`${message} Showing fictional sample shops around Menlo Park instead.`));
     } finally {
-      setLoading(false);
+      if (lookupGeneration.current === generation) setLoading(false);
     }
   }
 
@@ -164,8 +171,8 @@ export function ShopSearch({
   const origin = directory?.origin ?? shown.origin;
   const best = quotes.reduce((max, quote) => Math.max(max, quote.payout), 0);
   const mapLabel = shown.source === "sample"
-    ? "Map of fictional sample shops around Menlo Park"
-    : `Map of shops near ${shown.origin.label}`;
+    ? "Map of fictional sample listings around Menlo Park"
+    : `Map of listings near ${shown.origin.label}`;
 
   return (
     <div>
@@ -193,7 +200,7 @@ export function ShopSearch({
         </button>
       </form>
       <p id="school-place-hint" className="mt-2 text-sm leading-relaxed text-muted">
-        Names, addresses, and distances come from OpenStreetMap. Payouts stay estimates.
+        Names, addresses, and distances come from OpenStreetMap. A listing is not a quote, and the dollar amount is an estimate.
       </p>
       <p role="status" className="mt-2 text-sm leading-relaxed text-ink">
         {loading ? "Searching OpenStreetMap…" : shown.message}
@@ -204,9 +211,11 @@ export function ShopSearch({
         </p>
       ) : null}
       {shown.source === "sample" ? (
-        <p className="mt-2 text-sm font-medium text-moss">Sample shops, not a live directory.</p>
+        <p className="mt-2 text-sm font-medium text-moss">Sample listings, not shops that agreed to quote.</p>
       ) : (
-        <p className="mt-2 text-sm text-muted">Shop data © OpenStreetMap contributors.</p>
+        <p className="mt-2 text-sm text-muted">
+          Listings from OpenStreetMap. None of these shops has agreed to a price. © OpenStreetMap contributors.
+        </p>
       )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
@@ -242,7 +251,10 @@ export function ShopSearch({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-semibold text-ink">{quote.buyer.name}</p>
-                        <p className="mt-0.5 text-sm text-muted">
+                        <p className="mt-1 inline-flex rounded-full bg-paper px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-line">
+                          {quote.buyer.source === "sample" ? "Sample listing" : "Listing"}
+                        </p>
+                        <p className="mt-1 text-sm text-muted">
                           {buyerKindLabel(quote.buyer.kind)} · {quote.buyer.city} ·{" "}
                           {formatMiles(quote.distanceMiles)}
                         </p>
@@ -250,8 +262,9 @@ export function ShopSearch({
                           <p className="mt-0.5 text-sm text-muted">{quote.buyer.address}</p>
                         ) : null}
                       </div>
-                      <p className="shrink-0 font-semibold text-forest tabular-nums">
-                        {formatCurrency(quote.payout)}
+                      <p className="shrink-0 text-right">
+                        <span className="block text-xs font-semibold tracking-wide text-muted uppercase">Estimate</span>
+                        <span className="font-semibold text-forest tabular-nums">{formatCurrency(quote.payout)}</span>
                       </p>
                     </div>
                   </button>
@@ -284,6 +297,13 @@ export function ShopSearch({
                       ) : null}
                     </p>
                   ) : null}
+                  <p className="mt-2 text-sm text-muted">
+                  {quote.netPayout == null
+                    ? "Fees unknown. Net payout is not shown."
+                    : `Net after fees ${formatCurrency(quote.netPayout)}${
+                        quote.pickupFee != null ? ` · pickup ${formatCurrency(quote.pickupFee)}` : ""
+                      }${quote.otherFee != null ? ` · other ${formatCurrency(quote.otherFee)}` : ""}`}
+                </p>
                   {highest ? (
                     <p className="mt-2 inline-flex rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-ink">
                       Highest estimate

@@ -129,13 +129,9 @@ export function DeviceDashboard() {
           hint="Reuse counts more than recycling."
         />
         <Stat
-          label="Demo revenue"
+          label="Money received"
           value={formatCurrency(impact.revenueDollars)}
-          hint={
-            impact.paidDollars > 0
-              ? `${formatCurrency(impact.paidDollars)} marked paid in the demo`
-              : "Simulated accepted, picked up, and paid offers"
-          }
+          hint="Paid amounts from a real receipt. Demo payouts are not included."
         />
         <Stat
           label="Estimated value"

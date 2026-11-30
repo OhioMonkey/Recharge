@@ -162,26 +162,36 @@ export async function listOffers(): Promise<Offer[]> {
   return (data ?? []).map((row) => toOffer(row));
 }
 
+/** Buyer-facing offer fields. Serial numbers never travel with an offer. */
+export function publicOfferFields<T extends NewOffer & { serial_number?: string | null }>(
+  input: T,
+): Omit<T, "serial_number"> {
+  const rest = { ...input };
+  delete rest.serial_number;
+  return rest;
+}
+
 export async function addOffer(input: NewOffer): Promise<Offer> {
   const now = new Date().toISOString();
   const supabase = getSupabase();
+  const safe = publicOfferFields(input);
   const record = {
-    device_id: input.device_id ?? null,
-    device_type: input.device_type.trim(),
-    brand: clean(input.brand),
-    model: clean(input.model),
-    condition: input.condition,
-    quantity: input.quantity,
-    buyer_id: input.buyer_id,
-    buyer_name: input.buyer_name,
-    payout: input.payout,
-    estimated_value: input.estimated_value,
+    device_id: safe.device_id ?? null,
+    device_type: safe.device_type.trim(),
+    brand: clean(safe.brand),
+    model: clean(safe.model),
+    condition: safe.condition,
+    quantity: safe.quantity,
+    buyer_id: safe.buyer_id,
+    buyer_name: safe.buyer_name,
+    payout: safe.payout,
+    estimated_value: safe.estimated_value,
     status: "requested" as const,
-    notes: clean(input.notes),
-    wiped_attested: input.wiped_attested === true,
-    wiped_attested_at: input.wiped_attested_at ?? null,
+    notes: clean(safe.notes),
+    wiped_attested: safe.wiped_attested === true,
+    wiped_attested_at: safe.wiped_attested_at ?? null,
     simulated: true,
-    uniform_lot: input.uniform_lot ?? null,
+    uniform_lot: safe.uniform_lot ?? null,
   };
 
   if (!supabase) {

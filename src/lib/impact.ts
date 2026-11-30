@@ -122,8 +122,12 @@ export function summarizeImpact(devices: Device[], offers: Offer[]): ImpactSumma
   let revenueDollars = 0;
   let paidDollars = 0;
   for (const offer of offers) {
-    if (REVENUE_STATUSES.has(offer.status)) revenueDollars += offer.payout;
-    if (offer.status === "paid") paidDollars += offer.payout;
+    // A simulated payout is a practice number. It is not money the school received.
+    if (offer.simulated !== false) continue;
+    if (offer.status === "paid") {
+      revenueDollars += offer.payout;
+      paidDollars += offer.payout;
+    }
   }
 
   return {
@@ -175,7 +179,7 @@ export function cumulativeImpact(devices: Device[]): ImpactPoint[] {
 export type PayoutBreakdown = {
   counts: Record<OfferStatus, number>;
   payouts: Record<OfferStatus, number>;
-  /** Accepted, picked up, and paid. This is dashboard revenue. */
+  /** Accepted, picked up, and paid demo payouts. Not money received. */
   committed: number;
   paid: number;
   /** Requested and offered. Not revenue yet. */

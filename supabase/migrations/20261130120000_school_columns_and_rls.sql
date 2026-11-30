@@ -59,6 +59,11 @@ alter table public.devices
   add column if not exists value_high numeric(12, 2),
   add column if not exists wiped_attested boolean not null default false,
   add column if not exists wiped_attested_at timestamptz,
+  add column if not exists wipe_attested_by text,
+  add column if not exists disposition_approved_by text,
+  add column if not exists disposition_reference text,
+  add column if not exists pickup_fee numeric(12, 2),
+  add column if not exists other_fee numeric(12, 2),
   add column if not exists uniform_lot boolean;
 
 alter table public.devices

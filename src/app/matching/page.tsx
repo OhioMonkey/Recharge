@@ -63,8 +63,8 @@ export default function MatchingPage() {
           Nearby shops
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          Example payouts for one working Dell Chromebook, {formatRange(estimate.low, estimate.high)}.
-          The lime dot is the place you searched. Payouts are demo prices, not live quotes.
+          Example estimates for one working Dell Chromebook, {formatRange(estimate.low, estimate.high)}.
+          The lime dot is the place you searched. Pins are listings, not quotes, and the amounts are not money received.
         </p>
         <div className="mt-5">
           <ShopSearch input={EXAMPLE} estimate={estimate} />

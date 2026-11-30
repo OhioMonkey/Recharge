@@ -3,6 +3,7 @@ import {
   SHOP_RADIUS_MILES,
   buyerFromNominatim,
   buyerFromOverpass,
+  directoryForOrigin,
   directoryMessage,
   nearestBuyers,
   overpassQuery,
@@ -193,7 +194,7 @@ export async function searchPlaces(input: {
 
   const key = `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}`;
   const cached = readCache(key);
-  if (cached) return { ...cached, origin: { ...cached.origin, label: origin.label } };
+  if (cached) return directoryForOrigin(cached, origin);
 
   const overpass = await searchOverpass(origin);
   if (overpass && overpass.length > 0) {
