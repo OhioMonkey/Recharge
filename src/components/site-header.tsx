@@ -21,8 +21,8 @@ const MORE = [
 
 function navClass(active: boolean) {
   return active
-    ? `rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white ${focusRing}`
-    : `rounded-lg px-3 py-2 text-sm font-medium text-ink/80 hover:bg-ink/5 ${focusRing}`;
+    ? `recharge-press rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white ${focusRing}`
+    : `recharge-press rounded-lg px-3 py-2 text-sm font-medium text-ink/80 hover:bg-ink/5 ${focusRing}`;
 }
 
 export function SiteHeader() {
@@ -48,12 +48,16 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
+    <header
+      className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md"
+      style={{ viewTransitionName: "site-header" }}
+    >
       <div className={`${container} flex items-center justify-between gap-4 py-3`}>
         <Link
           href="/"
+          prefetch
           aria-label="Recharge, home"
-          className={`rounded-lg ${focusRing}`}
+          className={`recharge-press rounded-lg ${focusRing}`}
         >
           <Logo markSize={34} />
         </Link>
@@ -64,6 +68,7 @@ export function SiteHeader() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch
                 aria-current={active ? "page" : undefined}
                 className={navClass(active)}
               >
@@ -73,6 +78,7 @@ export function SiteHeader() {
           })}
           <Link
             href="/login"
+            prefetch
             aria-current={pathname === "/login" ? "page" : undefined}
             className={`${btnPrimary} ml-2`}
           >
@@ -103,6 +109,7 @@ export function SiteHeader() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    prefetch
                     aria-current={active ? "page" : undefined}
                     className={`${navClass(active)} block`}
                     onClick={closeMenu}
@@ -118,6 +125,7 @@ export function SiteHeader() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    prefetch
                     aria-current={active ? "page" : undefined}
                     className={`${navClass(active)} block`}
                     onClick={closeMenu}
@@ -130,6 +138,7 @@ export function SiteHeader() {
             <li className="pt-2">
               <Link
                 href="/login"
+                prefetch
                 className={`${btnPrimary} w-full`}
                 onClick={closeMenu}
               >

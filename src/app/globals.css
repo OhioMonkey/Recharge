@@ -13,6 +13,12 @@
   --danger: #9f2c2c;
   --danger-bg: #fdecec;
   --forest-soft: #e7f5ee;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-page: 280ms;
+  --duration-reveal: 700ms;
 }
 
 @theme inline {
@@ -31,9 +37,52 @@
   --font-display: var(--font-fraunces);
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
+}
+
+.recharge-press {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.recharge-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.recharge-surface {
+  transition:
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .recharge-surface:hover {
+    box-shadow:
+      0 1px 2px rgba(18, 24, 22, 0.04),
+      0 18px 40px -22px rgba(18, 24, 22, 0.34);
+  }
+}
+
+.recharge-skeleton {
+  background: var(--line);
+  animation: recharge-pulse 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes recharge-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 ::selection {
@@ -147,7 +196,7 @@ body {
 }
 
 .recharge-rise {
-  animation: recharge-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: recharge-rise var(--duration-reveal) var(--ease-out) both;
 }
 
 .recharge-scan-line {
@@ -165,6 +214,7 @@ body {
   display: flex;
   width: max-content;
   animation: recharge-marquee 56s linear infinite;
+  will-change: transform;
 }
 
 .recharge-marquee-window:hover .recharge-marquee,
@@ -172,11 +222,75 @@ body {
   animation-play-state: paused;
 }
 
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 50;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(.page-exit) {
+  animation: var(--duration-fast) var(--ease-out) both recharge-page-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: var(--duration-page) var(--ease-out) both recharge-page-in;
+}
+
+@keyframes recharge-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes recharge-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .recharge-press:active:not(:disabled) {
+    transform: none;
+  }
+
+  .recharge-skeleton,
   .recharge-rise,
   .recharge-scan-line,
   .recharge-marquee {
     animation: none;
+  }
+
+  .recharge-marquee {
+    will-change: auto;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 
   .recharge-scan-line {

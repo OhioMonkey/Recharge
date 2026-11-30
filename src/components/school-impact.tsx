@@ -46,9 +46,17 @@ export function SchoolImpact({
   if (!summary) {
     if (hiddenWhenEmpty) return null;
     return (
-      <p className={`text-sm ${muted}`} role="status">
-        Checking this school&apos;s log…
-      </p>
+      <div aria-busy="true">
+        <p className="sr-only" role="status">
+          Checking this school&apos;s log
+        </p>
+        <div className="recharge-skeleton h-4 w-36 rounded-full" />
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="recharge-skeleton h-16 rounded-xl" />
+          ))}
+        </div>
+      </div>
     );
   }
 

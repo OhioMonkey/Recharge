@@ -63,7 +63,7 @@ export function ValuationResults({
   return (
     <section
       aria-labelledby="estimate-heading"
-      className={`${card} mt-8 scroll-mt-24 p-5 sm:p-6`}
+      className={`${card} recharge-rise mt-8 scroll-mt-24 p-5 sm:p-6`}
     >
       <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">
         Demo estimate
