@@ -56,6 +56,16 @@ describe("mockEstimate", () => {
     expect(one).toMatchObject({ low: 15, midpoint: 18, high: 21 });
   });
 
+  it("pays more for a recent year and less for an old one", () => {
+    const recent = mockEstimate(input({ year: 2026 }));
+    const older = mockEstimate(input({ year: 2014 }));
+    const unstated = mockEstimate(input());
+    expect(recent.midpoint).toBeGreaterThan(unstated.midpoint);
+    expect(older.midpoint).toBeLessThan(unstated.midpoint);
+    expect(recent.summary).toContain("2026");
+    expect(unstated.summary).toContain("year");
+  });
+
   it("discounts damaged phones and parts-only Chromebooks", () => {
     const working = mockEstimate(input({ deviceType: "Phone", brand: "Samsung" }));
     const damaged = mockEstimate(

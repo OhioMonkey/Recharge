@@ -15,7 +15,7 @@ export default function RevenuePage() {
       <PageIntro
         eyebrow="Revenue"
         title="The money trail is the offer status."
-        description="An offer starts as requested. A simulated buyer replies, the school accepts, the devices are picked up, and the payout is marked paid. Accepted, picked up, and paid offers are the revenue on the dashboard."
+        description="An offer starts as a demo request. No buyer is contacted. Simulated buttons walk it to offered, accepted, picked up, and paid. Accepted, picked up, and paid amounts are demo revenue, not cash collected."
       />
       <RevenueBoard />
     </div>

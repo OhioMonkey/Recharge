@@ -6,6 +6,8 @@ export type ValuationInput = {
   model: string;
   condition: string;
   quantity: number;
+  /** Model year. Omitted years do not change the range. */
+  year?: number | null;
 };
 
 export type ValuationEstimate = {
@@ -64,6 +66,18 @@ function brandFactor(brand: string): number {
   return 1;
 }
 
+/** Calendar year the ranges were written against. */
+const RANGE_YEAR = 2026;
+
+export function yearFactor(year: number | null | undefined): number {
+  if (year == null || !Number.isFinite(year)) return 1;
+  const age = RANGE_YEAR - year;
+  if (age <= 2) return 1.15;
+  if (age <= 5) return 1;
+  if (age <= 8) return 0.82;
+  return 0.65;
+}
+
 function modelFactor(model: string): number {
   const value = model.trim().toLowerCase();
   if (!value) return 1;
@@ -90,6 +104,7 @@ export function mockEstimate(input: ValuationInput): ValuationEstimate {
     (BASE_USD[input.deviceType] ?? BASE_USD.Other) *
     brandFactor(input.brand) *
     modelFactor(input.model) *
+    yearFactor(input.year) *
     (CONDITION_FACTOR[input.condition] ?? CONDITION_FACTOR.unknown);
   const midpoint = dollars(unit * quantity);
   const low = dollars(midpoint * 0.82);
@@ -106,7 +121,9 @@ export function mockEstimate(input: ValuationInput): ValuationEstimate {
     low,
     high,
     midpoint,
-    summary: `Demo range for ${quantity} ${what}. The price comes from device type, brand, model, and condition rules, not a live market feed.`,
+    summary: `Demo range for ${quantity} ${what}${
+      input.year ? ` from about ${input.year}` : ""
+    }. The price comes from device type, brand, model, year, and condition rules, not a live market feed.`,
   };
 }
 

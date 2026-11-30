@@ -138,6 +138,23 @@ export function identificationFailureNotice(error: unknown): string {
 }
 
 /** Keep the demo fields, and say why the photo itself was not read. */
+export const LOW_CONFIDENCE = 0.6;
+
+/** Filename guesses and weak model reads should be corrected before they are trusted. */
+export function isUncertainIdentification(identification: PhotoIdentification): boolean {
+  if (identification.uncertain || identification.source === "demo") return true;
+  return identification.confidence != null && identification.confidence < LOW_CONFIDENCE;
+}
+
+export function identificationBadge(identification: PhotoIdentification): string | null {
+  if (!isUncertainIdentification(identification)) return null;
+  if (identification.source === "demo") return "File name only";
+  if (identification.confidence != null && identification.confidence < LOW_CONFIDENCE) {
+    return "Low confidence";
+  }
+  return "Uncertain";
+}
+
 export function applyIdentificationNotice(
   base: PhotoIdentification,
   notice: string,

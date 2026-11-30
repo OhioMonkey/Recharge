@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
@@ -32,6 +33,7 @@ function offerTitle(offer: Offer): string {
 }
 
 export function OffersBoard() {
+  const showUnsentNotice = useSearchParams().get("notice") === "unsent";
   const source = offerSource();
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,19 @@ export function OffersBoard() {
 
   return (
     <div className="mt-8 space-y-4">
+      {showUnsentNotice ? (
+        <section className={`${card} border-lime bg-lime/40 px-5 py-4`} aria-labelledby="unsent-heading">
+          <p className="text-xs font-semibold tracking-[0.14em] text-moss uppercase">Demo request</p>
+          <h2 id="unsent-heading" className="mt-1 font-display text-2xl font-semibold text-ink">
+            No buyer has been contacted yet
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink">
+            Recharge saved this request so you can practice the status path. Nothing was sent to a shop.
+            The buttons below are simulated. Amounts that reach accepted, picked up, or paid are demo revenue,
+            not money the school has collected.
+          </p>
+        </section>
+      ) : null}
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm leading-relaxed text-muted">
           {source === "supabase"
@@ -102,7 +117,7 @@ export function OffersBoard() {
             : containsSampleSchool([], offers)
               ? `${SAMPLE_MODE_NOTE} Buyer replies are simulated. These offers are fictional ${SAMPLE_SCHOOL_NAME} data.`
               : `${SAMPLE_MODE_NOTE} Buyer replies are simulated.`}{" "}
-          Accepted, picked up, and paid offers count toward dashboard revenue.
+          Accepted, picked up, and paid offers count as demo revenue. No buyer is contacted.
         </p>
         {source === "local" && containsSampleSchool([], offers) ? (
           <SampleSchoolActions intent="clear" onDone={applyStored} />
@@ -169,6 +184,9 @@ export function OffersBoard() {
                     >
                       {offerStatusLabel(offer.status)}
                     </span>
+                    <span className="inline-flex rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
+                      Simulated
+                    </span>
                     <time dateTime={offer.updated_at} className="text-sm text-muted">
                       Updated {formatWhen(offer.updated_at)}
                     </time>
@@ -183,7 +201,7 @@ export function OffersBoard() {
                       {busy ? "Updating…" : action}
                     </button>
                   ) : (
-                    <p className="text-sm text-muted">Paid. This payout is in dashboard revenue.</p>
+                    <p className="text-sm text-muted">Paid in the demo. This payout is demo revenue, not cash collected.</p>
                   )}
                 </div>
               </li>

@@ -1,4 +1,3 @@
-import { formatCurrency } from "@/lib/format";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Device, NewDevice } from "@/lib/types";
 
@@ -12,10 +11,20 @@ type DeviceRow = {
   estimated_value: number | string;
   notes: string | null;
   created_at: string;
+  brand?: string | null;
+  model?: string | null;
+  serial_number?: string | null;
+  asset_tag?: string | null;
+  estimated_year?: number | null;
+  value_low?: number | string | null;
+  value_high?: number | string | null;
+  wiped_attested?: boolean | null;
+  wiped_attested_at?: string | null;
+  uniform_lot?: boolean | null;
 };
 
 const DEVICE_COLUMNS =
-  "id, device_type, condition, quantity, estimated_value, notes, created_at";
+  "id, device_type, condition, quantity, estimated_value, notes, created_at, brand, model, serial_number, asset_tag, estimated_year, value_low, value_high, wiped_attested, wiped_attested_at, uniform_lot";
 
 function toDevice(row: DeviceRow): Device {
   return {
@@ -26,6 +35,16 @@ function toDevice(row: DeviceRow): Device {
     estimated_value: Number(row.estimated_value),
     notes: row.notes,
     created_at: row.created_at,
+    brand: row.brand ?? null,
+    model: row.model ?? null,
+    serial_number: row.serial_number ?? null,
+    asset_tag: row.asset_tag ?? null,
+    estimated_year: row.estimated_year ?? null,
+    value_low: row.value_low == null ? null : Number(row.value_low),
+    value_high: row.value_high == null ? null : Number(row.value_high),
+    wiped_attested: row.wiped_attested === true,
+    wiped_attested_at: row.wiped_attested_at ?? null,
+    uniform_lot: row.uniform_lot ?? null,
   };
 }
 
@@ -65,20 +84,24 @@ function clean(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-function composeNotes(input: NewDevice): string | null {
-  const user = input.notes?.trim() ?? "";
-  const identity = [clean(input.brand), clean(input.model)].filter(Boolean).join(" ");
-  const bits = [
-    identity,
-    clean(input.serial_number) ? `SN ${clean(input.serial_number)}` : "",
-    input.value_low != null && input.value_high != null
-      ? `Range ${formatCurrency(input.value_low)}–${formatCurrency(input.value_high)}`
-      : "",
-    input.estimated_year != null ? `Year ${input.estimated_year}` : "",
-  ].filter(Boolean);
-  const meta = bits.join(" · ");
-  if (user && meta) return `${user}\n${meta}`;
-  return user || meta || null;
+function deviceRecord(input: NewDevice) {
+  return {
+    device_type: input.device_type.trim(),
+    condition: input.condition,
+    quantity: input.quantity,
+    estimated_value: input.estimated_value,
+    notes: clean(input.notes),
+    brand: clean(input.brand),
+    model: clean(input.model),
+    serial_number: clean(input.serial_number),
+    asset_tag: clean(input.asset_tag),
+    estimated_year: input.estimated_year ?? null,
+    value_low: input.value_low ?? null,
+    value_high: input.value_high ?? null,
+    wiped_attested: input.wiped_attested === true,
+    wiped_attested_at: input.wiped_attested_at ?? null,
+    uniform_lot: input.uniform_lot ?? null,
+  };
 }
 
 export function deviceSource(): "supabase" | "local" {
@@ -99,25 +122,14 @@ export async function listDevices(): Promise<Device[]> {
 }
 
 export async function addDevice(input: NewDevice): Promise<Device> {
-  const notes = input.notes?.trim() ? input.notes.trim() : null;
-  const deviceType = input.device_type.trim();
+  const record = deviceRecord(input);
   const supabase = getSupabase();
 
   if (!supabase) {
     const device: Device = {
+      ...record,
       id: crypto.randomUUID(),
-      device_type: deviceType,
-      condition: input.condition,
-      quantity: input.quantity,
-      estimated_value: input.estimated_value,
-      notes,
       created_at: new Date().toISOString(),
-      brand: clean(input.brand),
-      model: clean(input.model),
-      serial_number: clean(input.serial_number),
-      value_low: input.value_low ?? null,
-      value_high: input.value_high ?? null,
-      estimated_year: input.estimated_year ?? null,
     };
     const devices = readLocal();
     writeLocal([device, ...devices]);
@@ -126,13 +138,44 @@ export async function addDevice(input: NewDevice): Promise<Device> {
 
   const { data, error } = await supabase
     .from("devices")
-    .insert({
-      device_type: deviceType,
-      condition: input.condition,
-      quantity: input.quantity,
-      estimated_value: input.estimated_value,
-      notes: composeNotes({ ...input, notes }),
-    })
+    .insert(record)
+    .select(DEVICE_COLUMNS)
+    .single();
+
+  if (error) throw new Error(error.message);
+  return toDevice(data);
+}
+
+/** Update attestation and inventory fields on a device that is already logged. */
+export async function patchDevice(id: string, patch: Partial<NewDevice>): Promise<Device> {
+  const supabase = getSupabase();
+  const next = {
+    ...(patch.notes !== undefined ? { notes: clean(patch.notes) } : {}),
+    ...(patch.brand !== undefined ? { brand: clean(patch.brand) } : {}),
+    ...(patch.model !== undefined ? { model: clean(patch.model) } : {}),
+    ...(patch.serial_number !== undefined ? { serial_number: clean(patch.serial_number) } : {}),
+    ...(patch.asset_tag !== undefined ? { asset_tag: clean(patch.asset_tag) } : {}),
+    ...(patch.estimated_year !== undefined ? { estimated_year: patch.estimated_year } : {}),
+    ...(patch.wiped_attested !== undefined ? { wiped_attested: patch.wiped_attested === true } : {}),
+    ...(patch.wiped_attested_at !== undefined ? { wiped_attested_at: patch.wiped_attested_at } : {}),
+    ...(patch.uniform_lot !== undefined ? { uniform_lot: patch.uniform_lot } : {}),
+    ...(patch.value_low !== undefined ? { value_low: patch.value_low } : {}),
+    ...(patch.value_high !== undefined ? { value_high: patch.value_high } : {}),
+  };
+
+  if (!supabase) {
+    const devices = readLocal();
+    const current = devices.find((device) => device.id === id);
+    if (!current) throw new Error("That device is no longer in this browser.");
+    const updated: Device = { ...current, ...next };
+    writeLocal(devices.map((device) => (device.id === id ? updated : device)));
+    return updated;
+  }
+
+  const { data, error } = await supabase
+    .from("devices")
+    .update(next)
+    .eq("id", id)
     .select(DEVICE_COLUMNS)
     .single();
 

@@ -28,6 +28,7 @@ function deviceMeta(device: Device): string {
     conditionLabel(device.condition),
     device.estimated_year ? `Around ${device.estimated_year}` : null,
     serial ? `SN ${serial}` : null,
+    device.asset_tag?.trim() ? `Asset ${device.asset_tag.trim()}` : null,
     device.notes?.trim().replace(/\s+/g, " ") || null,
   ]
     .filter(Boolean)
@@ -128,12 +129,12 @@ export function DeviceDashboard() {
           hint="Reuse counts more than recycling."
         />
         <Stat
-          label="Revenue"
+          label="Demo revenue"
           value={formatCurrency(impact.revenueDollars)}
           hint={
             impact.paidDollars > 0
-              ? `${formatCurrency(impact.paidDollars)} already marked paid`
-              : "Accepted, picked up, and paid offers"
+              ? `${formatCurrency(impact.paidDollars)} marked paid in the demo`
+              : "Simulated accepted, picked up, and paid offers"
           }
         />
         <Stat

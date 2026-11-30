@@ -79,11 +79,11 @@ function fromModel(output: z.infer<typeof identificationSchema>): PhotoIdentific
     deviceType: output.deviceType,
     brand: blankName(output.brand),
     model: blankName(output.model),
-    condition: output.visibleCondition,
+    condition: output.visibleCondition === "unknown" ? null : output.visibleCondition,
     estimatedYear: output.estimatedYear,
     confidence,
     source: "model",
-    uncertain: false,
+    uncertain: confidence < 0.6,
     message: `Read from the photo (${percent}% confidence). Correct anything that looks wrong. The dollar range is still a demo estimate.`,
   };
 }

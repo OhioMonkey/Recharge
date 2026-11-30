@@ -10,7 +10,7 @@ import {
 const STORAGE_KEY = "recharge.offers";
 
 const OFFER_COLUMNS =
-  "id, device_id, device_type, brand, model, condition, quantity, buyer_id, buyer_name, payout, estimated_value, status, notes, created_at, updated_at";
+  "id, device_id, device_type, brand, model, condition, quantity, buyer_id, buyer_name, payout, estimated_value, status, notes, created_at, updated_at, wiped_attested, wiped_attested_at, simulated, uniform_lot";
 
 type OfferRow = {
   id: number | string;
@@ -28,6 +28,10 @@ type OfferRow = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  wiped_attested?: boolean | null;
+  wiped_attested_at?: string | null;
+  simulated?: boolean | null;
+  uniform_lot?: boolean | null;
 };
 
 const NEXT_STATUS: Record<OfferStatus, OfferStatus | null> = {
@@ -68,11 +72,11 @@ export function offerActionLabel(status: OfferStatus): string | null {
     case "requested":
       return "Simulate buyer response";
     case "offered":
-      return "Accept offer";
+      return "Simulate accept";
     case "accepted":
-      return "Mark picked up";
+      return "Simulate pickup";
     case "picked_up":
-      return "Mark paid";
+      return "Simulate payment";
     default:
       return null;
   }
@@ -105,6 +109,10 @@ function toOffer(row: OfferRow): Offer {
     notes: row.notes,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    wiped_attested: row.wiped_attested === true,
+    wiped_attested_at: row.wiped_attested_at ?? null,
+    simulated: row.simulated !== false,
+    uniform_lot: row.uniform_lot ?? null,
   };
 }
 
@@ -170,6 +178,10 @@ export async function addOffer(input: NewOffer): Promise<Offer> {
     estimated_value: input.estimated_value,
     status: "requested" as const,
     notes: clean(input.notes),
+    wiped_attested: input.wiped_attested === true,
+    wiped_attested_at: input.wiped_attested_at ?? null,
+    simulated: true,
+    uniform_lot: input.uniform_lot ?? null,
   };
 
   if (!supabase) {

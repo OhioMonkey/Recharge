@@ -28,9 +28,15 @@ export type Device = {
   brand?: string | null;
   model?: string | null;
   serial_number?: string | null;
+  /** School inventory tag. Never sent on an offer. */
+  asset_tag?: string | null;
   estimated_year?: number | null;
   value_low?: number | null;
   value_high?: number | null;
+  wiped_attested?: boolean;
+  wiped_attested_at?: string | null;
+  /** True when quantity > 1 and staff confirmed one model and condition. */
+  uniform_lot?: boolean | null;
 };
 
 export type NewDevice = {
@@ -42,9 +48,13 @@ export type NewDevice = {
   brand?: string | null;
   model?: string | null;
   serial_number?: string | null;
+  asset_tag?: string | null;
   estimated_year?: number | null;
   value_low?: number | null;
   value_high?: number | null;
+  wiped_attested?: boolean;
+  wiped_attested_at?: string | null;
+  uniform_lot?: boolean | null;
 };
 
 export const OFFER_STATUSES = [
@@ -73,6 +83,12 @@ export type Offer = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  /** Staff confirmed the devices were wiped before this demo request. */
+  wiped_attested?: boolean;
+  wiped_attested_at?: string | null;
+  /** Every offer in this app is a simulation until a buyer channel exists. */
+  simulated?: boolean;
+  uniform_lot?: boolean | null;
 };
 
 export type NewOffer = {
@@ -87,6 +103,10 @@ export type NewOffer = {
   payout: number;
   estimated_value: number;
   notes?: string | null;
+  wiped_attested?: boolean;
+  wiped_attested_at?: string | null;
+  simulated?: boolean;
+  uniform_lot?: boolean | null;
 };
 
 export function conditionLabel(condition: string): string {

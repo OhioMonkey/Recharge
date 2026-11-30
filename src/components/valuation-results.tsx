@@ -29,6 +29,12 @@ export function ValuationResults({
   requestError,
   requestedBuyerName,
   deferFocus = false,
+  wiped,
+  onWiped,
+  sameUnits,
+  onSameUnits,
+  saved,
+  onReset,
 }: {
   estimate: ValuationEstimate;
   quotes: BuyerQuote[];
@@ -48,6 +54,12 @@ export function ValuationResults({
   requestError: string | null;
   requestedBuyerName: string | null;
   deferFocus?: boolean;
+  wiped: boolean;
+  onWiped: (value: boolean) => void;
+  sameUnits: boolean;
+  onSameUnits: (value: boolean) => void;
+  saved: boolean;
+  onReset: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pounds = weightLbs(deviceType, quantity);
@@ -95,7 +107,7 @@ export function ValuationResults({
       </p>
       {stale ? (
         <p className="mt-3 text-sm font-medium text-moss" role="status">
-          Details changed. Update the estimate before you request an offer.
+          Updating the estimate from the details you changed.
         </p>
       ) : null}
 
@@ -139,7 +151,7 @@ export function ValuationResults({
           role="status"
           className="mt-6 rounded-lg border border-forest/15 bg-forest-soft px-3 py-2 text-sm text-ink"
         >
-          Offer requested from {requestedBuyerName}. The buyer response is simulated.{" "}
+          Demo request saved for {requestedBuyerName}. No buyer has been contacted.{" "}
           <Link href="/offers" className="font-semibold text-forest underline">
             View offers
           </Link>
@@ -154,6 +166,39 @@ export function ValuationResults({
         </p>
       ) : null}
 
+      <div className="mt-6 space-y-3">
+        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
+          <input
+            id="wiped-attestation"
+            type="checkbox"
+            checked={wiped}
+            onChange={(event) => onWiped(event.target.checked)}
+            className="mt-1 h-4 w-4 accent-forest"
+          />
+          <span>
+            <span className="font-semibold">Device wiped, student accounts removed.</span>{" "}
+            Required before a demo request. Stored with the log and the offer.
+          </span>
+        </label>
+        {quantity > 1 ? (
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
+            <input
+              id="uniform-lot"
+              type="checkbox"
+              checked={sameUnits}
+              onChange={(event) => onSameUnits(event.target.checked)}
+              className="mt-1 h-4 w-4 accent-forest"
+            />
+            <span>
+              All {quantity} units are the same model and condition.
+            </span>
+          </label>
+        ) : null}
+        <p className="text-sm leading-relaxed text-muted">
+          Request offer is a demo. No shop is contacted, and the payout is not money the school has collected.
+        </p>
+      </div>
+
       <div className="mt-6 flex flex-wrap gap-3">
         <button
           type="button"
@@ -162,12 +207,12 @@ export function ValuationResults({
           disabled={requesting || saving || stale || !selected || Boolean(requestedBuyerName)}
         >
           {requestedBuyerName
-            ? "Offer requested ✓"
+            ? "Demo request saved"
             : requesting
-              ? "Requesting…"
+              ? "Saving the demo request…"
               : selected
-                ? `Request offer from ${selected.buyer.name}`
-                : "Select a buyer"}
+                ? `Simulate request to ${selected.buyer.name}`
+                : "Select a shop"}
         </button>
         <button
           type="button"
@@ -175,8 +220,13 @@ export function ValuationResults({
           onClick={onSave}
           disabled={saving || requesting || stale}
         >
-          {saving ? "Saving…" : "Save to the log"}
+          {saving ? "Saving…" : saved ? "Saved to the log" : "Save to the log"}
         </button>
+        {saved ? (
+          <p className="w-full text-sm text-ink" role="status">
+            Saved to the log. You can still simulate a request from here. Saving again does not duplicate this device.
+          </p>
+        ) : null}
         <button
           type="button"
           className={btnGhost}
@@ -185,6 +235,9 @@ export function ValuationResults({
         >
           Discard estimate
         </button>
+        <button type="button" className={btnGhost} onClick={onReset} disabled={saving || requesting}>
+          Log another
+        </button>
       </div>
       {requestedBuyerName ? (
         <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center">
@@ -192,7 +245,7 @@ export function ValuationResults({
             role="status"
             className="max-w-sm rounded-full bg-forest px-4 py-2 text-center text-sm font-semibold text-lime shadow-lg"
           >
-            Offer requested ✓
+            Demo request saved
           </p>
         </div>
       ) : null}

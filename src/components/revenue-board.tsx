@@ -17,11 +17,11 @@ import {
 import { OFFER_STATUSES, conditionLabel, type Device, type Offer, type OfferStatus } from "@/lib/types";
 
 const STATUS_COPY: Record<OfferStatus, string> = {
-  requested: "You asked this buyer. Nothing is owed yet.",
+  requested: "Demo request only. No buyer has been contacted.",
   offered: "A simulated reply is on the table. You can accept it.",
-  accepted: "The school accepted. This payout counts as revenue.",
-  picked_up: "The buyer collected the devices. It stays in revenue.",
-  paid: "Marked paid. This is the cash already recorded.",
+  accepted: "Simulated accept. This payout counts as demo revenue.",
+  picked_up: "Simulated pickup. It stays in demo revenue.",
+  paid: "Simulated payment. This is not cash the school collected.",
 };
 
 function offerTitle(offer: Offer): string {
@@ -79,10 +79,10 @@ export function RevenueBoard() {
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm leading-relaxed text-muted">
           {source === "supabase"
-            ? "Revenue is the accepted, picked up, and paid offers in Supabase. Buyer replies are simulated."
+            ? "Demo revenue is the accepted, picked up, and paid offers in Supabase. Buyer replies are simulated."
             : sampleLoaded
               ? `${SAMPLE_MODE_NOTE} This breakdown uses fictional ${SAMPLE_SCHOOL_NAME} offers.`
-              : `${SAMPLE_MODE_NOTE} Revenue updates when an offer is accepted, picked up, or paid.`}
+              : `${SAMPLE_MODE_NOTE} Demo revenue updates when a simulated offer is accepted, picked up, or paid.`}
         </p>
         {source === "local" && sampleLoaded ? (
           <SampleSchoolActions intent="clear" onDone={applyStored} />
@@ -101,7 +101,7 @@ export function RevenueBoard() {
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
           Requested and offered payouts are still in motion. Accepted, picked up, and paid
-          payouts are the revenue on the dashboard. Advance a status from the offers page.
+          payouts are demo revenue on the dashboard. Advance a simulated status from the offers page.
         </p>
         <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {OFFER_STATUSES.map((status, index) => (
@@ -134,7 +134,7 @@ export function RevenueBoard() {
             </dd>
           </div>
           <div className="min-w-0 rounded-xl bg-forest px-4 py-3 text-white">
-            <dt className="text-sm text-white/80">Dashboard revenue</dt>
+            <dt className="text-sm text-white/80">Demo revenue</dt>
             <dd className="mt-1 font-display text-3xl font-semibold tracking-tight text-lime tabular-nums">
               {formatCurrency(pipeline.committed)}
             </dd>
@@ -148,7 +148,7 @@ export function RevenueBoard() {
         </dl>
         <div className="mt-6 space-y-4">
           <Bar label="In motion" value={pipeline.inMotion} max={maxPayout} tone="moss" />
-          <Bar label="Dashboard revenue" value={pipeline.committed} max={maxPayout} tone="forest" />
+          <Bar label="Demo revenue" value={pipeline.committed} max={maxPayout} tone="forest" />
           <Bar label="Marked paid" value={pipeline.paid} max={maxPayout} tone="lime" />
         </div>
       </section>

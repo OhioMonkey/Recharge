@@ -3,7 +3,9 @@ import {
   GATEWAY_SETUP_NOTICE,
   applyIdentificationNotice,
   identificationFailureNotice,
+  identificationBadge,
   identifyFromPhoto,
+  isUncertainIdentification,
   SAMPLE_ESTIMATE_LABEL,
 } from "@/lib/identify";
 
@@ -94,5 +96,27 @@ describe("identifyFromPhoto", () => {
     expect(noticed.message).toContain(GATEWAY_SETUP_NOTICE.slice(0, 40));
     expect(identificationFailureNotice(new Error("insufficient credits"))).toContain("credits");
     expect(identificationFailureNotice(new Error("something else"))).toContain("could not read");
+  });
+
+  it("badges filename guesses and low-confidence reads", () => {
+    const named = identifyFromPhoto("school-macbook-air.jpg");
+    expect(isUncertainIdentification(named)).toBe(true);
+    expect(identificationBadge(named)).toBe("File name only");
+    expect(
+      identificationBadge({
+        ...named,
+        source: "model",
+        uncertain: false,
+        confidence: 0.42,
+      }),
+    ).toBe("Low confidence");
+    expect(
+      identificationBadge({
+        ...named,
+        source: "model",
+        uncertain: false,
+        confidence: 0.9,
+      }),
+    ).toBeNull();
   });
 });

@@ -33,6 +33,9 @@ describe("offer status transitions", () => {
     expect(offerStatusLabel("picked_up")).toBe("Picked up");
     expect(offerStatusLabel("cancelled")).toBe("cancelled");
     expect(offerActionLabel("requested")).toBe("Simulate buyer response");
+    expect(offerActionLabel("offered")).toBe("Simulate accept");
+    expect(offerActionLabel("accepted")).toBe("Simulate pickup");
+    expect(offerActionLabel("picked_up")).toBe("Simulate payment");
     expect(offerActionLabel("paid")).toBeNull();
   });
 });

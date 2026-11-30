@@ -44,7 +44,7 @@ Open [http://localhost:3000](http://localhost:3000). You can leave `.env.local` 
 3. Copy the project URL and the anon key into `.env.local`.
 4. Restart `npm run dev`.
 
-The demo policies let anyone with the anon key read and write these rows. Add school accounts and tighten the policies before storing real inventory. Offers need the `update` policy so status can advance.
+The first two migrations are the open demo. [`supabase/migrations/20261130120000_school_columns_and_rls.sql`](supabase/migrations/20261130120000_school_columns_and_rls.sql) adds brand, model, serial number, year, asset tag, and wipe attestation as real columns, then turns on per-school row-level security. Anonymous clients cannot read or write after that migration. Apply it yourself in the SQL editor. Do not run it against a project that still needs the open demo policies. A signed-in school member can only see rows for their school, and inserts must include that `school_id`.
 
 ### Photo identification
 
