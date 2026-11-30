@@ -3,6 +3,7 @@ import {
   co2eKg,
   cumulativeImpact,
   dispositionFor,
+  measuredResults,
   summarizeImpact,
   unitWeightLbs,
   weightLbs,
@@ -110,6 +111,17 @@ describe("summarizeImpact", () => {
     const received = summarizeImpact([], [{ ...offer("paid", 40), simulated: false }]);
     expect(received.revenueDollars).toBe(40);
     expect(received.paidDollars).toBe(40);
+  });
+
+  it("keeps verified reuse and net payout out of demo offers", () => {
+    const devices = [device({ id: "real", pickup_fee: 10 })];
+    const demo = measuredResults(devices, [offer("paid", 40)]);
+    expect(demo).toEqual({ devicesLogged: 1, verifiedReuseUnits: 0, netPayout: 0 });
+    const real = measuredResults(devices, [
+      { ...offer("paid", 40), simulated: false, device_id: "real", condition: "working" },
+    ]);
+    expect(real.verifiedReuseUnits).toBe(1);
+    expect(real.netPayout).toBe(30);
   });
 });
 

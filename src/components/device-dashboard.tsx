@@ -6,13 +6,43 @@ import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, card } from "@/components/ui";
 import { ImpactChart } from "@/components/impact-chart";
+import { readLastBatchSeconds, SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
 import { deviceSource, listDevices } from "@/lib/devices";
 import { formatCo2e, formatCurrency, formatPounds, formatRange, formatWhen } from "@/lib/format";
-import { cumulativeImpact, summarizeImpact, type ImpactSummary } from "@/lib/impact";
+import { cumulativeImpact, measuredResults, summarizeImpact, type ImpactSummary } from "@/lib/impact";
 import { listOffers } from "@/lib/offers";
 import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { SAMPLE_SCHOOL_NAME, containsSampleSchool, type SampleSchoolData } from "@/lib/sample-school";
 import { conditionLabel, type Device, type Offer } from "@/lib/types";
+
+function MeasuredRow({ devices, offers }: { devices: Device[]; offers: Offer[] }) {
+  const measured = measuredResults(devices, offers);
+  const [seconds] = useState<number | null>(() => readLastBatchSeconds());
+  return (
+    <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stat label="Devices logged" value={String(measured.devicesLogged)} hint="Rows in this log." />
+      <Stat
+        label="Verified reuse"
+        value={String(measured.verifiedReuseUnits)}
+        hint="Working units a shop picked up or paid for. Demo offers are excluded."
+      />
+      <Stat
+        label="Net payout"
+        value={formatCurrency(measured.netPayout)}
+        hint="Paid amounts, minus a fee only when one was entered."
+      />
+      <Stat
+        label="Time to export"
+        value={seconds ? `${seconds}s` : "—"}
+        hint={
+          seconds
+            ? `About ${minutesSavedAgainstSpreadsheet(seconds)} min versus a ${SPREADSHEET_MINUTES}-minute spreadsheet assumption.`
+            : `Clock runs from the first photo to the school record. Spreadsheet assumption: ${SPREADSHEET_MINUTES} minutes.`
+        }
+      />
+    </dl>
+  );
+}
 
 function deviceTitle(device: Device): string {
   const name = [device.brand, device.model]
@@ -116,11 +146,14 @@ export function DeviceDashboard() {
         ) : null}
       </div>
 
+      <h2 className="font-display text-2xl font-semibold text-ink">Measured</h2>
+      <MeasuredRow devices={rows} offers={offers} />
+      <h2 className="font-display text-2xl font-semibold text-ink">Projected</h2>
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Pounds diverted"
           value={formatPounds(impact.pounds)}
-          hint="Typical weights. An estimate."
+          hint="Typical weights. A projection, not a scale."
           emphasis
         />
         <Stat

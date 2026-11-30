@@ -1,3 +1,4 @@
+import { startBatchTimer } from "@/lib/batch-timer";
 import { preparePhoto } from "@/lib/compress-image";
 
 const STORAGE_KEY = "recharge.pendingPhoto";
@@ -42,6 +43,7 @@ export async function stagePhotoForLog(file: File): Promise<void> {
     dataUrl,
   };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  startBatchTimer();
 }
 
 export function parkStagedPhoto(file: File) {

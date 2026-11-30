@@ -7,6 +7,7 @@ import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
 import { quoteBuyers, type BuyerQuote } from "@/lib/buyers";
 import { isHeic, preparePhoto } from "@/lib/compress-image";
+import { finishBatchTimer } from "@/lib/batch-timer";
 import { useAccount } from "@/lib/account";
 import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
 import { formatRange } from "@/lib/format";
@@ -557,9 +558,13 @@ export function DeviceForm() {
         contact_email: quote.buyer.email ?? null,
         uniform_lot: parsed.quantity > 1 ? true : null,
       });
+      const batchSeconds = finishBatchTimer();
       downloadPdf(
         "recharge-district-batch.pdf",
         textPdf("District batch record", [
+          batchSeconds
+            ? `Stopwatch from the first photo to this export: ${batchSeconds} seconds. A spreadsheet of the same fields is assumed at 15 minutes, which is not a study.`
+            : "Stopwatch was not running for this batch.",
           `${form.quantity} × ${[form.brand, form.model].filter(Boolean).join(" ") || form.deviceType}`,
           `Condition: ${form.condition}`,
           `Asset tag: ${form.assetTag.trim() || "not recorded"}`,

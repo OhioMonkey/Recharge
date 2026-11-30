@@ -99,6 +99,32 @@ export function co2eKg(deviceType: string, condition: string, quantity: number):
   return unit * factor * Math.max(0, quantity);
 }
 
+export type MeasuredResults = {
+  devicesLogged: number;
+  verifiedReuseUnits: number;
+  netPayout: number;
+};
+
+/** Counts and dollars that were recorded. Projected pounds and CO2e stay in summarizeImpact. */
+export function measuredResults(devices: Device[], offers: Offer[]): MeasuredResults {
+  let verifiedReuseUnits = 0;
+  let netPayout = 0;
+  for (const offer of offers) {
+    if (offer.simulated !== false) continue;
+    const device = devices.find((item) => item.id === offer.device_id);
+    const fees = (device?.pickup_fee ?? 0) + (device?.other_fee ?? 0);
+    if (offer.status === "picked_up" || offer.status === "paid") {
+      if (offer.condition === "working") verifiedReuseUnits += Math.max(0, offer.quantity);
+    }
+    if (offer.status === "paid") netPayout += Math.max(0, offer.payout - fees);
+  }
+  return {
+    devicesLogged: devices.length,
+    verifiedReuseUnits,
+    netPayout,
+  };
+}
+
 export function summarizeImpact(devices: Device[], offers: Offer[]): ImpactSummary {
   let pounds = 0;
   let co2eKgTotal = 0;
