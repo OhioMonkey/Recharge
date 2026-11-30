@@ -6,13 +6,44 @@ import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
 import { btnPrimary, card } from "@/components/ui";
 import { ImpactChart } from "@/components/impact-chart";
+import { SPREADSHEET_MINUTES, minutesSavedAgainstSpreadsheet } from "@/lib/batch-timer";
+import { useLastBatchSeconds } from "@/lib/use-batch-timer";
 import { deviceSource, listDevices } from "@/lib/devices";
 import { formatCo2e, formatCurrency, formatPounds, formatRange, formatWhen } from "@/lib/format";
-import { cumulativeImpact, summarizeImpact, type ImpactSummary } from "@/lib/impact";
+import { cumulativeImpact, measuredResults, summarizeImpact, type ImpactSummary } from "@/lib/impact";
 import { listOffers } from "@/lib/offers";
 import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { SAMPLE_SCHOOL_NAME, containsSampleSchool, type SampleSchoolData } from "@/lib/sample-school";
 import { conditionLabel, type Device, type Offer } from "@/lib/types";
+
+function MeasuredRow({ devices, offers }: { devices: Device[]; offers: Offer[] }) {
+  const measured = measuredResults(devices, offers);
+  const seconds = useLastBatchSeconds();
+  return (
+    <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stat label="Devices logged" value={String(measured.devicesLogged)} hint="Rows in this log." />
+      <Stat
+        label="Verified reuse"
+        value={String(measured.verifiedReuseUnits)}
+        hint="Working units a shop picked up or paid for. Demo offers are excluded."
+      />
+      <Stat
+        label="Net payout"
+        value={formatCurrency(measured.netPayout)}
+        hint="Paid amounts, minus a fee only when one was entered."
+      />
+      <Stat
+        label="Time to export"
+        value={seconds ? `${seconds}s` : "—"}
+        hint={
+          seconds
+            ? `About ${minutesSavedAgainstSpreadsheet(seconds)} min versus a ${SPREADSHEET_MINUTES}-minute spreadsheet assumption.`
+            : `Clock runs from the first photo to the school record. Spreadsheet assumption: ${SPREADSHEET_MINUTES} minutes.`
+        }
+      />
+    </dl>
+  );
+}
 
 function deviceTitle(device: Device): string {
   const name = [device.brand, device.model]
@@ -28,6 +59,7 @@ function deviceMeta(device: Device): string {
     conditionLabel(device.condition),
     device.estimated_year ? `Around ${device.estimated_year}` : null,
     serial ? `SN ${serial}` : null,
+    device.asset_tag?.trim() ? `Asset ${device.asset_tag.trim()}` : null,
     device.notes?.trim().replace(/\s+/g, " ") || null,
   ]
     .filter(Boolean)
@@ -115,11 +147,14 @@ export function DeviceDashboard() {
         ) : null}
       </div>
 
+      <h2 className="font-display text-2xl font-semibold text-ink">Measured</h2>
+      <MeasuredRow devices={rows} offers={offers} />
+      <h2 className="font-display text-2xl font-semibold text-ink">Projected</h2>
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Pounds diverted"
           value={formatPounds(impact.pounds)}
-          hint="Typical weights. An estimate."
+          hint="Typical weights. A projection, not a scale."
           emphasis
         />
         <Stat
@@ -128,13 +163,9 @@ export function DeviceDashboard() {
           hint="Reuse counts more than recycling."
         />
         <Stat
-          label="Revenue"
+          label="Money received"
           value={formatCurrency(impact.revenueDollars)}
-          hint={
-            impact.paidDollars > 0
-              ? `${formatCurrency(impact.paidDollars)} already marked paid`
-              : "Accepted, picked up, and paid offers"
-          }
+          hint="Paid amounts from a real receipt. Demo payouts are not included."
         />
         <Stat
           label="Estimated value"
@@ -173,8 +204,8 @@ export function DeviceDashboard() {
             Nothing logged yet
           </h2>
           <p className="mx-auto mt-2 max-w-md text-muted">
-            Add the first charger, laptop, or tablet the school is done with.
-            You will get a demo resale range before it hits this list.
+            Nothing is here yet. Log a device, or load the judge demo. A signed-in school
+            keeps this list in its own account instead of this browser.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/log" className={btnPrimary}>

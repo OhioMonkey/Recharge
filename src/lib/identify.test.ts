@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { identifyFromPhoto } from "@/lib/identify";
+import {
+  GATEWAY_SETUP_NOTICE,
+  applyIdentificationNotice,
+  identificationFailureNotice,
+  identificationBadge,
+  identifyFromPhoto,
+  isUncertainIdentification,
+  SAMPLE_ESTIMATE_LABEL,
+} from "@/lib/identify";
 
 describe("identifyFromPhoto", () => {
   it("reads a device from a descriptive file name", () => {
@@ -67,5 +75,48 @@ describe("identifyFromPhoto", () => {
       expect(sample.message.toLowerCase()).not.toContain("chromebook");
       expect(`${sample.brand} ${sample.model}`.trim()).toBe("");
     }
+  });
+
+  it("explains a missing gateway credential without pretending the photo was read", () => {
+    const noticed = applyIdentificationNotice(
+      identifyFromPhoto("school-macbook-air.jpg"),
+      identificationFailureNotice(
+        new Error("The 'x-vercel-oidc-token' header is missing from the request."),
+      ),
+    );
+    expect(noticed).toMatchObject({
+      deviceType: "Laptop",
+      brand: "Apple",
+      source: "demo",
+      uncertain: true,
+      confidence: null,
+    });
+    expect(noticed.message.startsWith(SAMPLE_ESTIMATE_LABEL)).toBe(true);
+    expect(noticed.message).toContain("AI_GATEWAY_API_KEY");
+    expect(noticed.message).toContain(GATEWAY_SETUP_NOTICE.slice(0, 40));
+    expect(identificationFailureNotice(new Error("insufficient credits"))).toContain("credits");
+    expect(identificationFailureNotice(new Error("something else"))).toContain("could not read");
+  });
+
+  it("badges filename guesses and low-confidence reads", () => {
+    const named = identifyFromPhoto("school-macbook-air.jpg");
+    expect(isUncertainIdentification(named)).toBe(true);
+    expect(identificationBadge(named)).toBe("File name only");
+    expect(
+      identificationBadge({
+        ...named,
+        source: "model",
+        uncertain: false,
+        confidence: 0.42,
+      }),
+    ).toBe("Low confidence");
+    expect(
+      identificationBadge({
+        ...named,
+        source: "model",
+        uncertain: false,
+        confidence: 0.9,
+      }),
+    ).toBeNull();
   });
 });

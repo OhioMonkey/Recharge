@@ -3,6 +3,13 @@ import { DEVICE_TYPES, type DeviceCondition } from "@/lib/types";
 /** Shown when a photo cannot be read and the file name does not name a device. */
 export const SAMPLE_ESTIMATE_LABEL = "Sample estimate – AI identification unavailable";
 
+/**
+ * Shown when the vision model is not called or the gateway rejects the call.
+ * Names the credential the deployment must have. No secret belongs in this string.
+ */
+export const GATEWAY_SETUP_NOTICE =
+  "Photo identification is off until a Vercel AI Gateway credential is available. Set AI_GATEWAY_API_KEY, or enable OIDC federation on the Vercel project (Settings → Security) so functions receive x-vercel-oidc-token. Optional model override: AI_GATEWAY_MODEL. This is a labeled sample, not a reading of the photo.";
+
 export type PhotoIdentification = {
   deviceType: (typeof DEVICE_TYPES)[number];
   brand: string;
@@ -110,3 +117,56 @@ export function identifyFromPhoto(fileName: string): PhotoIdentification {
 export const mockPhotoIdentifier: PhotoIdentifier = {
   identify: identifyFromPhoto,
 };
+
+/** Turn a gateway or model failure into a sentence the form can show. */
+export function identificationFailureNotice(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (
+    /x-vercel-oidc-token|No authentication|AI_GATEWAY_API_KEY|Unauthenticated|OIDC|authentication failed/i.test(
+      message,
+    )
+  ) {
+    return GATEWAY_SETUP_NOTICE;
+  }
+  if (/credit|payment method|insufficient funds|budget exceeded|quota/i.test(message)) {
+    return "The vision model did not run because the AI Gateway account has no credits. Add credits in the Vercel AI Gateway settings, then try the photo again. This is a labeled sample, not a reading of the photo.";
+  }
+  if (/timeout|timed out|aborted|AbortError/i.test(message)) {
+    return "The vision model timed out before it could read the photo. This is a labeled sample, not a reading of the photo.";
+  }
+  return "The vision model could not read this photo. This is a labeled sample, not a reading of the photo.";
+}
+
+/** Keep the demo fields, and say why the photo itself was not read. */
+export const LOW_CONFIDENCE = 0.6;
+
+/** Filename guesses and weak model reads should be corrected before they are trusted. */
+export function isUncertainIdentification(identification: PhotoIdentification): boolean {
+  if (identification.uncertain || identification.source === "demo") return true;
+  return identification.confidence != null && identification.confidence < LOW_CONFIDENCE;
+}
+
+export function identificationBadge(identification: PhotoIdentification): string | null {
+  if (!isUncertainIdentification(identification)) return null;
+  if (identification.source === "demo") return "File name only";
+  if (identification.confidence != null && identification.confidence < LOW_CONFIDENCE) {
+    return "Low confidence";
+  }
+  return "Uncertain";
+}
+
+export function applyIdentificationNotice(
+  base: PhotoIdentification,
+  notice: string,
+): PhotoIdentification {
+  const rest = base.uncertain
+    ? base.message.slice(SAMPLE_ESTIMATE_LABEL.length).replace(/^[\s.–-]+/, "")
+    : base.message;
+  return {
+    ...base,
+    uncertain: true,
+    source: "demo",
+    confidence: null,
+    message: `${SAMPLE_ESTIMATE_LABEL}. ${notice} ${rest}`.replace(/\s+/g, " ").trim(),
+  };
+}

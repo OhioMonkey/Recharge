@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteMockBuyers } from "@/lib/buyers";
+import { netAfterFees, quoteMockBuyers } from "@/lib/buyers";
 import { mockEstimate, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
 
 function input(overrides: Partial<ValuationInput> = {}): ValuationInput {
@@ -56,6 +56,16 @@ describe("mockEstimate", () => {
     expect(one).toMatchObject({ low: 15, midpoint: 18, high: 21 });
   });
 
+  it("pays more for a recent year and less for an old one", () => {
+    const recent = mockEstimate(input({ year: 2026 }));
+    const older = mockEstimate(input({ year: 2014 }));
+    const unstated = mockEstimate(input());
+    expect(recent.midpoint).toBeGreaterThan(unstated.midpoint);
+    expect(older.midpoint).toBeLessThan(unstated.midpoint);
+    expect(recent.summary).toContain("2026");
+    expect(unstated.summary).toContain("year");
+  });
+
   it("discounts damaged phones and parts-only Chromebooks", () => {
     const working = mockEstimate(input({ deviceType: "Phone", brand: "Samsung" }));
     const damaged = mockEstimate(
@@ -97,5 +107,8 @@ describe("quoteMockBuyers", () => {
 
     const none = quoteMockBuyers(input(), { ...estimate, midpoint: 0, low: 0, high: 0 });
     expect(none.every((quote) => quote.payout === 0)).toBe(true);
+    expect(working.every((quote) => quote.netPayout === null)).toBe(true);
+    expect(netAfterFees(100, 25, 10)).toBe(65);
+    expect(netAfterFees(100, null, null)).toBeNull();
   });
 });

@@ -17,11 +17,13 @@ import {
 import { OFFER_STATUSES, conditionLabel, type Device, type Offer, type OfferStatus } from "@/lib/types";
 
 const STATUS_COPY: Record<OfferStatus, string> = {
-  requested: "You asked this buyer. Nothing is owed yet.",
-  offered: "A simulated reply is on the table. You can accept it.",
-  accepted: "The school accepted. This payout counts as revenue.",
-  picked_up: "The buyer collected the devices. It stays in revenue.",
-  paid: "Marked paid. This is the cash already recorded.",
+  requested: "Demo request only. No listing has been asked to quote.",
+  offered: "A simulated reply. This is not a quote the shop agreed to.",
+  sent: "The quote request was sent. Waiting on the shop.",
+  quoted: "The shop's price is recorded. It is not money received yet.",
+  accepted: "Simulated accept. This payout is not money received.",
+  picked_up: "Simulated pickup. Fees, if unknown, are not subtracted.",
+  paid: "Simulated payment. It does not count as money received.",
 };
 
 function offerTitle(offer: Offer): string {
@@ -79,10 +81,10 @@ export function RevenueBoard() {
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm leading-relaxed text-muted">
           {source === "supabase"
-            ? "Revenue is the accepted, picked up, and paid offers in Supabase. Buyer replies are simulated."
+            ? "Money received is a real paid receipt. Simulated payouts stay out of that total."
             : sampleLoaded
               ? `${SAMPLE_MODE_NOTE} This breakdown uses fictional ${SAMPLE_SCHOOL_NAME} offers.`
-              : `${SAMPLE_MODE_NOTE} Revenue updates when an offer is accepted, picked up, or paid.`}
+              : `${SAMPLE_MODE_NOTE} Money received stays at zero until a real receipt is recorded. Demo payouts are separate.`}
         </p>
         {source === "local" && sampleLoaded ? (
           <SampleSchoolActions intent="clear" onDone={applyStored} />
@@ -100,8 +102,8 @@ export function RevenueBoard() {
           How an offer becomes revenue
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          Requested and offered payouts are still in motion. Accepted, picked up, and paid
-          payouts are the revenue on the dashboard. Advance a status from the offers page.
+          The amounts below are demo payouts from simulated statuses. They are not quotes
+          and they are not money received. Money received is recorded only from a real payment.
         </p>
         <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {OFFER_STATUSES.map((status, index) => (
@@ -134,9 +136,9 @@ export function RevenueBoard() {
             </dd>
           </div>
           <div className="min-w-0 rounded-xl bg-forest px-4 py-3 text-white">
-            <dt className="text-sm text-white/80">Dashboard revenue</dt>
+            <dt className="text-sm text-white/80">Money received</dt>
             <dd className="mt-1 font-display text-3xl font-semibold tracking-tight text-lime tabular-nums">
-              {formatCurrency(pipeline.committed)}
+              {formatCurrency(offers.reduce((sum, offer) => sum + (offer.simulated === false && offer.status === "paid" ? offer.payout : 0), 0))}
             </dd>
           </div>
           <div className="min-w-0">
@@ -148,7 +150,7 @@ export function RevenueBoard() {
         </dl>
         <div className="mt-6 space-y-4">
           <Bar label="In motion" value={pipeline.inMotion} max={maxPayout} tone="moss" />
-          <Bar label="Dashboard revenue" value={pipeline.committed} max={maxPayout} tone="forest" />
+          <Bar label="Demo payouts, not received" value={pipeline.committed} max={maxPayout} tone="forest" />
           <Bar label="Marked paid" value={pipeline.paid} max={maxPayout} tone="lime" />
         </div>
       </section>

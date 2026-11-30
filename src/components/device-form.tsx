@@ -1,18 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
 import { quoteBuyers, type BuyerQuote } from "@/lib/buyers";
-import { preparePhoto } from "@/lib/compress-image";
-import { addDevice } from "@/lib/devices";
-import { formatPounds, formatRange } from "@/lib/format";
+import { isHeic, preparePhoto } from "@/lib/compress-image";
+import { finishBatchTimer } from "@/lib/batch-timer";
+import { useAccount } from "@/lib/account";
+import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
+import { formatRange } from "@/lib/format";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
-import { SAMPLE_ESTIMATE_LABEL, identifyFromPhoto, type PhotoIdentification } from "@/lib/identify";
+import {
+  SAMPLE_ESTIMATE_LABEL,
+  identificationBadge,
+  identifyFromPhoto,
+  isUncertainIdentification,
+  type PhotoIdentification,
+} from "@/lib/identify";
 import { weightLbs } from "@/lib/impact";
 import { addOffer } from "@/lib/offers";
+import { downloadPdf, quoteMailto, quoteRequestLines, textPdf } from "@/lib/quote-request";
 import { claimStagedPhoto, parkStagedPhoto } from "@/lib/photo-handoff";
 import { DEVICE_CONDITIONS, DEVICE_TYPES } from "@/lib/types";
 import { estimateValue, mockEstimate, KNOWN_BRANDS, type ValuationEstimate, type ValuationInput } from "@/lib/valuation";
@@ -28,6 +37,12 @@ type FormState = {
   condition: string;
   quantity: string;
   notes: string;
+  assetTag: string;
+  dispositionApprovedBy: string;
+  wipeAttestedBy: string;
+  dispositionReference: string;
+  pickupFee: string;
+  otherFee: string;
 };
 
 type FieldErrors = Partial<Record<keyof FormState | "photo", string>>;
@@ -54,6 +69,12 @@ const EMPTY: FormState = {
   condition: "",
   quantity: "1",
   notes: "",
+  assetTag: "",
+  dispositionApprovedBy: "",
+  wipeAttestedBy: "",
+  dispositionReference: "",
+  pickupFee: "",
+  otherFee: "",
 };
 
 const VALUATION_FIELDS: (keyof FormState)[] = [
@@ -62,6 +83,7 @@ const VALUATION_FIELDS: (keyof FormState)[] = [
   "model",
   "condition",
   "quantity",
+  "year",
 ];
 
 function wait(ms: number) {
@@ -73,7 +95,11 @@ function looksLikeImage(file: File) {
 }
 
 export function DeviceForm() {
+  const router = useRouter();
+  const account = useAccount();
   const [form, setForm] = useState<FormState>(EMPTY);
+  const [wiped, setWiped] = useState(false);
+  const [sameUnits, setSameUnits] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -134,6 +160,8 @@ export function DeviceForm() {
       setSaveError(null);
       setRequestError(null);
     }
+    if (key === "quantity") setSameUnits(false);
+    setSaved(null);
   }
 
   function onPhotoChange(file: File | undefined) {
@@ -156,6 +184,13 @@ export function DeviceForm() {
     void scanFile(file, () => false);
   }
 
+  const onShopQuotes = useCallback((quotes: BuyerQuote[]) => {
+    setResult((current) => (current ? { ...current, quotes } : current));
+    setSelectedBuyerId((current) =>
+      quotes.some((quote) => quote.buyer.id === current) ? current : null,
+    );
+  }, []);
+
   const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
     const estimate = await estimateValue(input);
     const quotes = await quoteBuyers(input, estimate);
@@ -172,7 +207,8 @@ export function DeviceForm() {
   }, []);
 
   function applySuggestion(suggestion: PhotoIdentification, quantity: string) {
-    const condition = suggestion.condition ?? "unknown";
+    const condition =
+      suggestion.condition && suggestion.condition !== "unknown" ? suggestion.condition : "";
     const next: FormState = {
       ...formRef.current,
       deviceType: suggestion.deviceType,
@@ -206,8 +242,14 @@ export function DeviceForm() {
       if (scanRef.current !== id || cancelled()) return;
       suggestion = await identifyPreparedPhoto(prepared, file.name || "device.jpg");
     } catch (caught) {
-      suggestion = identifyFromPhoto(file.name || "device.jpg");
       const reason = caught instanceof Error ? caught.message : "Could not prepare that photo.";
+      if (isHeic(file) || /HEIC/i.test(reason)) {
+        if (scanRef.current !== id || cancelled()) return;
+        setErrors((current) => ({ ...current, photo: reason }));
+        setScanning(false);
+        return;
+      }
+      suggestion = identifyFromPhoto(file.name || "device.jpg");
       suggestion = { ...suggestion, message: `${reason} ${suggestion.message}` };
     }
     if (scanRef.current !== id || cancelled()) return;
@@ -216,7 +258,7 @@ export function DeviceForm() {
     if (scanRef.current !== id || cancelled()) return;
     const input = applySuggestion(suggestion, formRef.current.quantity);
     try {
-      await publishEstimate(input, id);
+      if (input.condition) await publishEstimate(input, id);
     } catch (caught) {
       if (scanRef.current !== id) return;
       setEstimateError(
@@ -243,7 +285,8 @@ export function DeviceForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const uncertain = identification?.uncertain === true;
+  const uncertain = identification ? isUncertainIdentification(identification) : false;
+  const photoBadge = identification ? identificationBadge(identification) : null;
 
   useEffect(() => {
     if (!uncertain) return;
@@ -256,11 +299,14 @@ export function DeviceForm() {
   }, [uncertain, identification]);
 
   useEffect(() => {
-    if (!uncertain || !result || !estimateStale || scanning || estimating) return;
+    if (scanning || estimating) return;
+    if (!identification && !result) return;
     if (!(DEVICE_TYPES as readonly string[]).includes(form.deviceType)) return;
     if (!DEVICE_CONDITIONS.some((item) => item.value === form.condition)) return;
     const quantity = Number(form.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) return;
+    const year = /^\d{4}$/.test(form.year.trim()) ? Number(form.year) : null;
+    if (form.year.trim() && (year == null || year < 1990 || year > 2035)) return;
     const timer = window.setTimeout(() => {
       void publishEstimate(
         {
@@ -269,6 +315,7 @@ export function DeviceForm() {
           model: form.model.trim(),
           condition: form.condition,
           quantity,
+          year,
         },
         null,
       ).catch((caught: unknown) => {
@@ -278,10 +325,10 @@ export function DeviceForm() {
       });
     }, 280);
     return () => window.clearTimeout(timer);
+    // result is read above and omitted: publishEstimate writes it, so depending on it would refresh forever.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    uncertain,
-    result,
-    estimateStale,
+    identification,
     scanning,
     estimating,
     form.deviceType,
@@ -289,6 +336,7 @@ export function DeviceForm() {
     form.model,
     form.condition,
     form.quantity,
+    form.year,
     publishEstimate,
   ]);
 
@@ -318,10 +366,11 @@ export function DeviceForm() {
     if (form.brand.trim().length > 80) next.brand = "Keep the brand under 80 characters.";
     if (form.model.trim().length > 80) next.model = "Keep the model under 80 characters.";
     if (form.serial.trim().length > 80) next.serial = "Keep the serial number under 80 characters.";
+    if (form.assetTag.trim().length > 80) next.assetTag = "Keep the asset tag under 80 characters.";
     if (form.notes.trim().length > 500) next.notes = "Keep notes under 500 characters.";
     setErrors(next);
     if (Object.keys(next).length > 0) {
-      const order = ["deviceType", "condition", "quantity", "brand", "model", "year", "serial", "notes"] as const;
+      const order = ["deviceType", "condition", "quantity", "brand", "model", "year", "serial", "assetTag", "notes"] as const;
       const first = order.find((key) => next[key]);
       if (first === "deviceType") document.getElementById("device_type")?.focus();
       else if (first) document.getElementById(first)?.focus();
@@ -331,13 +380,27 @@ export function DeviceForm() {
   }
 
   function valuationInput(quantity: number): ValuationInput {
+    const year = parsedYear();
     return {
       deviceType: form.deviceType,
       brand: form.brand.trim(),
       model: form.model.trim(),
       condition: form.condition,
       quantity,
+      year: year === false ? null : year,
     };
+  }
+
+  function lotConfirmed(quantity: number): boolean {
+    return quantity <= 1 || sameUnits;
+  }
+
+  function feeOrNull(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value < 0) return null;
+    return Math.round(value * 100) / 100;
   }
 
   function logKey(midpoint: number) {
@@ -348,8 +411,15 @@ export function DeviceForm() {
       form.condition,
       form.quantity.trim(),
       form.serial.trim(),
+      form.assetTag.trim(),
+      form.dispositionApprovedBy.trim(),
+      form.wipeAttestedBy.trim(),
+      form.dispositionReference.trim(),
+      form.pickupFee.trim(),
+      form.otherFee.trim(),
       form.year.trim(),
       form.notes.trim(),
+      String(sameUnits),
       String(midpoint),
     ].join("|");
   }
@@ -367,7 +437,14 @@ export function DeviceForm() {
       brand: form.brand,
       model: form.model,
       serial_number: form.serial,
+      asset_tag: form.assetTag,
+      disposition_approved_by: form.dispositionApprovedBy,
+      wipe_attested_by: form.wipeAttestedBy,
+      disposition_reference: form.dispositionReference,
+      pickup_fee: feeOrNull(form.pickupFee),
+      other_fee: feeOrNull(form.otherFee),
       estimated_year: year === false ? null : year,
+      uniform_lot: Number(form.quantity) > 1 ? sameUnits : null,
       value_low: low,
       value_high: high,
     });
@@ -396,6 +473,11 @@ export function DeviceForm() {
     if (!result || estimateStale) return;
     const parsed = validate();
     if (!parsed) return;
+    if (!lotConfirmed(parsed.quantity)) {
+      setSaveError("Confirm that every unit is the same model and condition.");
+      document.getElementById("uniform-lot")?.focus();
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     try {
@@ -422,6 +504,16 @@ export function DeviceForm() {
     if (!quote) return;
     const parsed = validate();
     if (!parsed) return;
+    if (!wiped) {
+      setRequestError("Confirm the devices were wiped and student accounts were removed.");
+      document.getElementById("wiped-attestation")?.focus();
+      return;
+    }
+    if (!lotConfirmed(parsed.quantity)) {
+      setRequestError("Confirm that every unit is the same model and condition.");
+      document.getElementById("uniform-lot")?.focus();
+      return;
+    }
     requestLock.current = true;
     setRequestedName(quote.buyer.name);
     setRequesting(true);
@@ -432,6 +524,21 @@ export function DeviceForm() {
         result.estimate.low,
         result.estimate.high,
       );
+      const attestedAt = new Date().toISOString();
+      if (photoFile && account.schoolId) {
+        await uploadDevicePhoto(deviceId, photoFile);
+      }
+      await patchDevice(deviceId, {
+        wiped_attested: true,
+        wiped_attested_at: attestedAt,
+        wipe_attested_by: form.wipeAttestedBy,
+        disposition_approved_by: form.dispositionApprovedBy,
+        disposition_reference: form.dispositionReference,
+        pickup_fee: feeOrNull(form.pickupFee),
+        other_fee: feeOrNull(form.otherFee),
+        uniform_lot: parsed.quantity > 1 ? true : null,
+        asset_tag: form.assetTag,
+      });
       await addOffer({
         device_id: deviceId,
         device_type: form.deviceType,
@@ -444,7 +551,74 @@ export function DeviceForm() {
         payout: quote.payout,
         estimated_value: result.estimate.midpoint,
         notes: form.notes,
+        wiped_attested: true,
+        wiped_attested_at: attestedAt,
+        simulated: !account.schoolId,
+        status: account.schoolId ? "sent" : "requested",
+        contact_email: quote.buyer.email ?? null,
+        uniform_lot: parsed.quantity > 1 ? true : null,
       });
+      const batchSeconds = finishBatchTimer();
+      downloadPdf(
+        "recharge-district-batch.pdf",
+        textPdf("District batch record", [
+          batchSeconds
+            ? `Stopwatch from the first photo to this export: ${batchSeconds} seconds. A spreadsheet of the same fields is assumed at 15 minutes, which is not a study.`
+            : "Stopwatch was not running for this batch.",
+          `${form.quantity} × ${[form.brand, form.model].filter(Boolean).join(" ") || form.deviceType}`,
+          `Condition: ${form.condition}`,
+          `Asset tag: ${form.assetTag.trim() || "not recorded"}`,
+          wiped
+            ? `Wipe attestation: student accounts removed${form.wipeAttestedBy.trim() ? ` by ${form.wipeAttestedBy.trim()}` : ""}.`
+            : "Wipe attestation: not confirmed.",
+          `Approved by: ${form.dispositionApprovedBy.trim() || "not recorded"}`,
+          `Pickup receipt or certificate: ${form.dispositionReference.trim() || "not recorded"}`,
+          "Serial numbers are not included.",
+        ]),
+      );
+      const packet = [
+        "asset_tag,wipe_attested_by,disposition_approved_by,disposition_reference,quantity,device_type,brand,model,condition",
+        [
+          form.assetTag,
+          form.wipeAttestedBy,
+          form.dispositionApprovedBy,
+          form.dispositionReference,
+          form.quantity,
+          form.deviceType,
+          form.brand,
+          form.model,
+          form.condition,
+        ]
+          .map((value) => `"${value.replace(/"/g, '""')}"`)
+          .join(","),
+      ].join("\n");
+      const packetBlob = new Blob([packet], { type: "text/csv;charset=utf-8" });
+      const packetUrl = URL.createObjectURL(packetBlob);
+      const packetLink = document.createElement("a");
+      packetLink.href = packetUrl;
+      packetLink.download = "recharge-district-batch.csv";
+      packetLink.click();
+      URL.revokeObjectURL(packetUrl);
+      if (account.schoolId) {
+        const request = {
+          schoolName: account.schoolName || "Our school",
+          shopName: quote.buyer.name,
+          shopEmail: quote.buyer.email ?? null,
+          deviceType: form.deviceType,
+          brand: form.brand.trim(),
+          model: form.model.trim(),
+          condition: form.condition,
+          quantity: parsed.quantity,
+          estimate: result.estimate.midpoint,
+          wiped: true,
+          attestedBy: form.wipeAttestedBy.trim(),
+          approvedBy: form.dispositionApprovedBy.trim(),
+        };
+        downloadPdf(`${quote.buyer.name}-quote-request.pdf`, textPdf("Quote request", quoteRequestLines(request)));
+        const mailto = quoteMailto(request);
+        if (mailto) window.location.href = mailto;
+      }
+      router.push(account.schoolId ? "/offers?notice=sent" : "/offers?notice=unsent");
     } catch (caught) {
       requestLock.current = false;
       setRequestedName(null);
@@ -471,24 +645,26 @@ export function DeviceForm() {
     setSelectedBuyerId(null);
     setRequestError(null);
     setRequestedName(null);
+    setWiped(false);
+    setSameUnits(false);
     showPhoto(null);
     if (fileRef.current) fileRef.current.value = "";
     if (libraryRef.current) libraryRef.current.value = "";
   }
 
-  if (saved) return <SaveSuccess saved={saved} onAnother={reset} />;
-
-  const samplePreview = identification?.uncertain
+  const samplePreview = uncertain && form.condition
     ? mockEstimate({
         deviceType: (DEVICE_TYPES as readonly string[]).includes(form.deviceType)
           ? form.deviceType
           : "Other",
         brand: form.brand.trim(),
         model: form.model.trim(),
-        condition: DEVICE_CONDITIONS.some((item) => item.value === form.condition)
-          ? form.condition
-          : "unknown",
+        condition: form.condition,
         quantity: Math.max(1, Number(form.quantity) || 1),
+        year: (() => {
+          const year = parsedYear();
+          return year === false ? null : year;
+        })(),
       })
     : null;
   const sampleBody =
@@ -509,6 +685,9 @@ export function DeviceForm() {
             The fastest first step. On a phone this opens the camera. The picture is
             compressed before anything is sent. If the photo cannot be read, you get a
             labeled sample estimate and can correct the type, brand, and condition.
+          </p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            The photo is sent to an AI model to identify the device.
           </p>
           {photoUrl ? (
             <div className="relative mt-5 aspect-[4/3] max-h-80 w-full overflow-hidden rounded-2xl border border-line bg-[#12382a]">
@@ -587,14 +766,21 @@ export function DeviceForm() {
               tabIndex={-1}
               role="status"
               className={
-                identification.uncertain
+                uncertain
                   ? "mt-3 scroll-mt-28 rounded-xl border border-[#c6de62] bg-lime/60 px-4 py-3 text-sm leading-relaxed text-ink outline-none"
                   : "mt-3 scroll-mt-28 rounded-lg border border-forest/15 bg-forest-soft px-3 py-2 text-sm leading-relaxed text-ink outline-none"
               }
             >
-              {identification.uncertain ? (
+              {uncertain ? (
                 <>
-                  <p className="font-semibold">{SAMPLE_ESTIMATE_LABEL}</p>
+                  {photoBadge ? (
+                    <p className="inline-flex rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-lime">
+                      {photoBadge}
+                    </p>
+                  ) : null}
+                  {identification.source === "demo" ? (
+                    <p className={photoBadge ? "mt-2 font-semibold" : "font-semibold"}>{SAMPLE_ESTIMATE_LABEL}</p>
+                  ) : null}
                   {sampleBody ? <p className="mt-1">{sampleBody}</p> : null}
                   {samplePreview ? (
                     <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
@@ -612,14 +798,14 @@ export function DeviceForm() {
         <section
           id="correct-details"
           aria-labelledby="details-heading"
-          className={`${card} scroll-mt-28 p-5 sm:p-6 ${identification?.uncertain ? "ring-2 ring-lime" : ""}`}
+          className={`${card} scroll-mt-28 p-5 sm:p-6 ${uncertain ? "ring-2 ring-lime" : ""}`}
         >
           <h2 id="details-heading" className="text-base font-semibold text-ink">
             Correct the details
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            {identification?.uncertain
-              ? "Choose the device type, brand, and condition. This sample range updates as you correct them. Model, year, and notes are optional."
+            {uncertain
+              ? "Choose the device type, brand, and condition. Condition stays blank until you pick it. This sample range updates as you correct them."
               : "A photo fills these in. Change anything that looks wrong. Type and condition are required. The dollar range is still a demo estimate."}
           </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -629,7 +815,7 @@ export function DeviceForm() {
               required
               error={errors.deviceType}
               hint={
-                identification?.uncertain && form.deviceType === "Other"
+                uncertain && form.deviceType === "Other"
                   ? "Other is only a placeholder. It is not an identification."
                   : undefined
               }
@@ -643,7 +829,7 @@ export function DeviceForm() {
                 aria-invalid={errors.deviceType ? true : undefined}
                 aria-describedby={describedBy(
                   "device_type",
-                  identification?.uncertain === true && form.deviceType === "Other",
+                  uncertain && form.deviceType === "Other",
                   Boolean(errors.deviceType),
                 )}
                 className={inputClass(Boolean(errors.deviceType))}
@@ -660,7 +846,7 @@ export function DeviceForm() {
               id="condition"
               label="Condition"
               required
-              hint="Working devices count as reuse. Damaged and parts count as recycling."
+              hint="Choose this yourself. A photo does not set Unknown. Working devices count as reuse. Damaged and parts count as recycling."
               error={errors.condition}
             >
               <select
@@ -734,7 +920,7 @@ export function DeviceForm() {
             <Field
               id="serial"
               label="Serial number"
-              hint="Optional. Kept with the log. It is not sent to a buyer."
+              hint="Optional. School log only. It is left off listings, offers, and any file meant for a buyer."
               error={errors.serial}
             >
               <input
@@ -747,6 +933,95 @@ export function DeviceForm() {
                 aria-invalid={errors.serial ? true : undefined}
                 aria-describedby={describedBy("serial", true, Boolean(errors.serial))}
                 className={inputClass(Boolean(errors.serial))}
+              />
+            </Field>
+            <Field
+              id="asset_tag"
+              label="Asset tag"
+              hint="Optional. Kept on the school log. It is not shown to a buyer."
+              error={errors.assetTag}
+            >
+              <input
+                id="asset_tag"
+                name="asset_tag"
+                value={form.assetTag}
+                onChange={(event) => update("assetTag", event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={errors.assetTag ? true : undefined}
+                aria-describedby={describedBy("asset_tag", true, Boolean(errors.assetTag))}
+                className={inputClass(Boolean(errors.assetTag))}
+              />
+            </Field>
+            <Field
+              id="disposition_approved_by"
+              label="Disposition approved by"
+              hint="Optional. The person who approved sending these devices out. Kept on the school log."
+            >
+              <input
+                id="disposition_approved_by"
+                name="disposition_approved_by"
+                value={form.dispositionApprovedBy}
+                onChange={(event) => update("dispositionApprovedBy", event.target.value)}
+                autoComplete="name"
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="wipe_attested_by"
+              label="Wipe attested by"
+              hint="Optional. Who confirmed student accounts were removed. The time is stored when you simulate a request."
+            >
+              <input
+                id="wipe_attested_by"
+                name="wipe_attested_by"
+                value={form.wipeAttestedBy}
+                onChange={(event) => update("wipeAttestedBy", event.target.value)}
+                autoComplete="name"
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="disposition_reference"
+              label="Pickup receipt or certificate"
+              hint="Optional. A pickup receipt or recycling certificate reference for the district file."
+            >
+              <input
+                id="disposition_reference"
+                name="disposition_reference"
+                value={form.dispositionReference}
+                onChange={(event) => update("dispositionReference", event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="pickup_fee"
+              label="Pickup fee"
+              hint="Optional. Leave blank when the fee is unknown. A blank fee means no net payout is shown."
+            >
+              <input
+                id="pickup_fee"
+                name="pickup_fee"
+                inputMode="decimal"
+                value={form.pickupFee}
+                onChange={(event) => update("pickupFee", event.target.value)}
+                className={inputClass()}
+              />
+            </Field>
+            <Field
+              id="other_fee"
+              label="Other fees"
+              hint="Optional. Leave blank when unknown."
+            >
+              <input
+                id="other_fee"
+                name="other_fee"
+                inputMode="decimal"
+                value={form.otherFee}
+                onChange={(event) => update("otherFee", event.target.value)}
+                className={inputClass()}
               />
             </Field>
             <Field
@@ -819,53 +1094,23 @@ export function DeviceForm() {
           }}
           selectedBuyerId={selectedBuyerId}
           onSelectBuyer={setSelectedBuyerId}
+          onShopQuotes={onShopQuotes}
           onRequestOffer={() => void onRequestOffer()}
           requesting={requesting}
           requestError={requestError}
           requestedBuyerName={requestedName}
-          deferFocus={identification?.uncertain === true}
+          deferFocus={uncertain}
+          wiped={wiped}
+          onWiped={setWiped}
+          sameUnits={sameUnits}
+          onSameUnits={setSameUnits}
+          saved={saved !== null}
+          pickupFee={feeOrNull(form.pickupFee)}
+          otherFee={feeOrNull(form.otherFee)}
+          liveAccount={Boolean(account.schoolId)}
+          onReset={reset}
         />
       ) : null}
     </div>
-  );
-}
-
-function SaveSuccess({ saved, onAnother }: { saved: SavedState; onAnother: () => void }) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
-
-  return (
-    <section className={`${card} mt-8 p-6 sm:p-8`} aria-labelledby="saved-heading">
-      <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">Saved</p>
-      <h2
-        id="saved-heading"
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-2 scroll-mt-28 font-display text-3xl font-semibold tracking-tight text-ink outline-none"
-      >
-        Added to your log
-      </h2>
-      <p className="mt-3 text-lg text-ink">
-        {saved.quantity} × {saved.label}
-      </p>
-      <p className="mt-2 text-muted">
-        Resale range {formatRange(saved.low, saved.high)}. This batch keeps about{" "}
-        {formatPounds(saved.pounds)} out of the landfill, using a typical weight.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/dashboard" prefetch className={btnPrimary}>
-          View the dashboard
-        </Link>
-        <Link href="/offers" prefetch className={btnSecondary}>
-          View offers
-        </Link>
-        <button type="button" className={btnSecondary} onClick={onAnother}>
-          Log another
-        </button>
-      </div>
-    </section>
   );
 }

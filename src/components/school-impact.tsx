@@ -73,7 +73,7 @@ export function SchoolImpact({
 
   const money =
     summary.revenueDollars > 0
-      ? { label: "Revenue from accepted offers", value: formatCurrency(summary.revenueDollars) }
+      ? { label: "Money received", value: formatCurrency(summary.revenueDollars) }
       : { label: "Estimated device value", value: formatCurrency(summary.estimatedDollars) };
 
   return (

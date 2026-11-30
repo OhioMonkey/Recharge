@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { focusRing } from "@/components/ui";
+import { AccountProvider } from "@/lib/account";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,15 +36,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full min-w-0 flex-col bg-paper font-sans text-ink">
         <a
           href="#content"
-          className="absolute left-4 top-4 z-50 -translate-y-24 rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-ink focus:translate-y-0"
+          className={`absolute left-4 top-4 z-50 -translate-y-24 rounded-lg bg-lime px-4 py-2 text-sm font-semibold text-ink focus:translate-y-0 ${focusRing}`}
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="content" className="min-w-0 flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+        <AccountProvider>
+          <SiteHeader />
+          <main id="content" className="min-w-0 flex-1">
+            {children}
+          </main>
+          <SiteFooter />
+        </AccountProvider>
       </body>
     </html>
   );

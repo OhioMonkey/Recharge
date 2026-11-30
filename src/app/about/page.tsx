@@ -20,7 +20,7 @@ const STEPS = [
   },
   {
     title: "Request an offer",
-    body: "Pick a sample buyer on the list or the map. Request offer saves the device and an offer that starts at requested. On the offers page you can simulate the buyer, then accept, mark picked up, and mark paid. Accepted and paid offers become dashboard revenue.",
+    body: "Search a ZIP or use your location to see real electronics recyclers, repair shops, and computer shops from OpenStreetMap. Request offer saves the device and an offer that starts at requested. On the offers page you can simulate the reply, then accept, mark picked up, and mark paid. Accepted and paid offers become dashboard revenue.",
   },
 ];
 
@@ -78,7 +78,7 @@ export default function AboutPage() {
           <Link href="/log" className="font-semibold text-forest underline">
             Snap a photo
           </Link>{" "}
-          to try the path. Buyers on the map are sample shops around Menlo Park.
+          to try the path. Shops on the map come from OpenStreetMap. If that lookup fails, the map labels a fictional Menlo Park sample.
         </p>
       </section>
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { payoutBreakdown, summarizeImpact } from "@/lib/impact";
-import { OFFER_STATUSES } from "@/lib/types";
 import {
   SAMPLE_SCHOOL_NAME,
   buildSampleSchool,
@@ -17,7 +16,9 @@ describe("buildSampleSchool", () => {
 
     expect(devices).toHaveLength(6);
     expect(offers).toHaveLength(5);
-    expect(offers.map((offer) => offer.status).sort()).toEqual([...OFFER_STATUSES].sort());
+    expect(offers.map((offer) => offer.status).sort()).toEqual(
+      ["accepted", "offered", "paid", "picked_up", "requested"].sort(),
+    );
     expect(new Set(devices.map((device) => device.created_at)).size).toBe(devices.length);
 
     for (const device of devices) {
@@ -40,8 +41,9 @@ describe("buildSampleSchool", () => {
 
     const impact = summarizeImpact(devices, offers);
     const pipeline = payoutBreakdown(offers);
-    expect(pipeline.committed).toBe(impact.revenueDollars);
-    expect(pipeline.paid).toBe(impact.paidDollars);
+    expect(pipeline.committed).toBeGreaterThan(0);
+    expect(impact.revenueDollars).toBe(0);
+    expect(impact.paidDollars).toBe(0);
     expect(pipeline.paid).toBeGreaterThan(0);
     expect(impact.pounds).toBeGreaterThan(100);
     expect(impact.reusedUnits).toBeGreaterThan(0);

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
-import { btnPrimary, container, focusRing } from "@/components/ui";
+import { btnPrimary, btnSecondary, container, focusRing } from "@/components/ui";
+import { listDevices } from "@/lib/devices";
+import { downloadDeviceLog } from "@/lib/export-log";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -28,7 +31,20 @@ function navClass(active: boolean) {
 export function SiteHeader() {
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
   const open = openPath === pathname;
+  const sampleMode = !isSupabaseConfigured();
+
+  async function exportLog() {
+    setExportNote(null);
+    try {
+      const devices = await listDevices();
+      downloadDeviceLog(devices);
+      setExportNote(devices.length === 0 ? "Downloaded an empty log." : "Downloaded the log.");
+    } catch (caught) {
+      setExportNote(caught instanceof Error ? caught.message : "Could not export the log.");
+    }
+  }
 
   function toggleMenu() {
     setOpenPath(open ? null : pathname);
@@ -61,6 +77,17 @@ export function SiteHeader() {
         >
           <Logo markSize={34} />
         </Link>
+        <div className="hidden items-center gap-2 lg:flex">
+          {sampleMode ? (
+            <p className="rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
+              Saved only on this device
+            </p>
+          ) : null}
+          <button type="button" className={btnSecondary} onClick={() => void exportLog()} title="School log for district approval. Not a file for buyers.">
+            Export log
+          </button>
+          {exportNote ? <p className="sr-only" role="status">{exportNote}</p> : null}
+        </div>
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => {
             const active = pathname === link.href;
@@ -135,6 +162,14 @@ export function SiteHeader() {
                 </li>
               );
             })}
+            {sampleMode ? (
+              <li className="px-3 py-1 text-xs font-semibold text-ink">Saved only on this device</li>
+            ) : null}
+            <li>
+              <button type="button" className={`${btnSecondary} w-full`} onClick={() => void exportLog()}>
+                Export log
+              </button>
+            </li>
             <li className="pt-2">
               <Link
                 href="/login"

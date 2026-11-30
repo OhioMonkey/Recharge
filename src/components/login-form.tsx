@@ -3,18 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
 import { btnPrimary, describedBy, inputClass } from "@/components/ui";
-import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
+import { ACCOUNT_SETUP_NOTE, SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 type Errors = {
   email?: string;
-  password?: string;
 };
 
 export function LoginForm() {
   const configured = isSupabaseConfigured();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -29,39 +27,29 @@ export function LoginForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       next.email = "Enter a valid email address.";
     }
-    if (!password) {
-      next.password = "Enter your password.";
-    } else if (password.length < 6) {
-      next.password = "Use at least 6 characters.";
-    }
     setErrors(next);
-    if (Object.keys(next).length > 0) {
-      const first = next.email ? "email" : "password";
-      document.getElementById(first)?.focus();
+    if (next.email) {
+      document.getElementById("email")?.focus();
       return;
     }
 
     if (!configured) {
       setMessageTone("info");
-      setMessage(
-        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
-      );
+      setMessage(ACCOUNT_SETUP_NOTE);
       return;
     }
 
     const supabase = getSupabase();
     if (!supabase) {
       setMessageTone("info");
-      setMessage(
-        `${SAMPLE_MODE_NOTE} Sign-in starts when a school account is connected. You can keep logging devices in this browser.`,
-      );
+      setMessage(ACCOUNT_SETUP_NOTE);
       return;
     }
 
     setPending(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithOtp({
       email: trimmed,
-      password,
+      options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     setPending(false);
     if (error) {
@@ -70,7 +58,7 @@ export function LoginForm() {
       return;
     }
     setMessageTone("info");
-    setMessage("You are signed in.");
+    setMessage("Check your email for a sign-in link. It signs you in on this device.");
   }
 
   return (
@@ -97,26 +85,6 @@ export function LoginForm() {
           className={inputClass(Boolean(errors.email))}
         />
       </Field>
-      <Field
-        id="password"
-        label="Password"
-        required
-        error={errors.password}
-        hint="At least 6 characters."
-      >
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          aria-invalid={errors.password ? true : undefined}
-          aria-describedby={describedBy("password", true, Boolean(errors.password))}
-          className={inputClass(Boolean(errors.password))}
-        />
-      </Field>
 
       {message ? (
         <p
@@ -132,13 +100,13 @@ export function LoginForm() {
       ) : null}
 
       <button type="submit" className={`${btnPrimary} w-full`} disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Sending the link…" : "Email me a sign-in link"}
       </button>
 
       <p className="text-sm leading-relaxed text-muted">
         {configured
-          ? "This uses your Supabase project’s email and password sign-in."
-          : SAMPLE_MODE_NOTE}
+          ? "A magic link signs you in. No password. After that, create your school or accept an invite."
+          : `${SAMPLE_MODE_NOTE} ${ACCOUNT_SETUP_NOTE}`}
       </p>
     </form>
   );

@@ -99,7 +99,31 @@ export function co2eKg(deviceType: string, condition: string, quantity: number):
   return unit * factor * Math.max(0, quantity);
 }
 
-const REVENUE_STATUSES = new Set(["accepted", "picked_up", "paid"]);
+export type MeasuredResults = {
+  devicesLogged: number;
+  verifiedReuseUnits: number;
+  netPayout: number;
+};
+
+/** Counts and dollars that were recorded. Projected pounds and CO2e stay in summarizeImpact. */
+export function measuredResults(devices: Device[], offers: Offer[]): MeasuredResults {
+  let verifiedReuseUnits = 0;
+  let netPayout = 0;
+  for (const offer of offers) {
+    if (offer.simulated !== false) continue;
+    const device = devices.find((item) => item.id === offer.device_id);
+    const fees = (device?.pickup_fee ?? 0) + (device?.other_fee ?? 0);
+    if (offer.status === "picked_up" || offer.status === "paid") {
+      if (offer.condition === "working") verifiedReuseUnits += Math.max(0, offer.quantity);
+    }
+    if (offer.status === "paid") netPayout += Math.max(0, offer.payout - fees);
+  }
+  return {
+    devicesLogged: devices.length,
+    verifiedReuseUnits,
+    netPayout,
+  };
+}
 
 export function summarizeImpact(devices: Device[], offers: Offer[]): ImpactSummary {
   let pounds = 0;
@@ -122,8 +146,12 @@ export function summarizeImpact(devices: Device[], offers: Offer[]): ImpactSumma
   let revenueDollars = 0;
   let paidDollars = 0;
   for (const offer of offers) {
-    if (REVENUE_STATUSES.has(offer.status)) revenueDollars += offer.payout;
-    if (offer.status === "paid") paidDollars += offer.payout;
+    // A simulated payout is a practice number. It is not money the school received.
+    if (offer.simulated !== false) continue;
+    if (offer.status === "paid") {
+      revenueDollars += offer.payout;
+      paidDollars += offer.payout;
+    }
   }
 
   return {
@@ -175,7 +203,7 @@ export function cumulativeImpact(devices: Device[]): ImpactPoint[] {
 export type PayoutBreakdown = {
   counts: Record<OfferStatus, number>;
   payouts: Record<OfferStatus, number>;
-  /** Accepted, picked up, and paid. This is dashboard revenue. */
+  /** Accepted, picked up, and paid demo payouts. Not money received. */
   committed: number;
   paid: number;
   /** Requested and offered. Not revenue yet. */
@@ -186,6 +214,8 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
   const counts: Record<OfferStatus, number> = {
     requested: 0,
     offered: 0,
+    sent: 0,
+    quoted: 0,
     accepted: 0,
     picked_up: 0,
     paid: 0,
@@ -193,6 +223,8 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
   const payouts: Record<OfferStatus, number> = {
     requested: 0,
     offered: 0,
+    sent: 0,
+    quoted: 0,
     accepted: 0,
     picked_up: 0,
     paid: 0,
@@ -208,6 +240,6 @@ export function payoutBreakdown(offers: Offer[]): PayoutBreakdown {
     payouts,
     committed: payouts.accepted + payouts.picked_up + payouts.paid,
     paid: payouts.paid,
-    inMotion: payouts.requested + payouts.offered,
+    inMotion: payouts.requested + payouts.offered + payouts.sent + payouts.quoted,
   };
 }

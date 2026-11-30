@@ -1,116 +1,118 @@
 import Link from "next/link";
-import { HeroShowcase } from "@/components/screen-mocks";
-import { ScreenMarquee } from "@/components/screen-marquee";
-import { SchoolImpact } from "@/components/school-impact";
+import { JudgeDemoButton } from "@/components/judge-demo-button";
+import { MeasuredPanel } from "@/components/measured-panel";
 import { SnapPhotoButton } from "@/components/snap-photo-button";
-import { btnSecondary, container } from "@/components/ui";
-import { formatCurrency } from "@/lib/format";
+import { btnSecondary, card, container } from "@/components/ui";
 
-const CLOSET_VALUE = 480;
+const STEPS = [
+  {
+    title: "Identify it",
+    body: "A photo names the model so the closet is not a pile of “laptops.”",
+  },
+  {
+    title: "Clear the data",
+    body: "Staff record that student accounts were removed before anything leaves.",
+  },
+  {
+    title: "Decide where it goes",
+    body: "Compare nearby listings. A listing is not a quote until the shop agrees.",
+  },
+] as const;
 
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden pt-16 pb-8 sm:pt-24 lg:pb-28">
+      <section className="relative overflow-hidden pt-16 pb-8 sm:pt-24 lg:pb-20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[42rem] bg-[radial-gradient(ellipse_at_top,rgba(214,242,106,0.55),transparent_58%)]"
         />
-        <div className={`${container} text-center`}>
-          <p className="recharge-rise text-sm font-semibold tracking-[0.12em] text-moss uppercase sm:tracking-[0.18em]">
-            Rethinking school e-waste
+        <div className={`${container} max-w-3xl`}>
+          <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">
+            One retired Chromebook
           </p>
-          <h1 className="recharge-rise mx-auto mt-5 max-w-[14ch] font-display text-[3.15rem] leading-[0.94] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-7xl lg:text-[5.4rem]">
-            Turn dead tech into dollars, not landfill.
+          <h1 className="mt-4 font-display text-5xl leading-[0.95] font-semibold tracking-tight text-balance text-ink sm:text-6xl">
+            Before a school recovers a dollar, someone has to name the device, clear it, and decide where it goes.
           </h1>
-          <p
-            className="recharge-rise mx-auto mt-6 max-w-md text-lg leading-relaxed text-muted"
-            style={{ animationDelay: "80ms" }}
-          >
-            Snap a school device. See the dollars, the buyer, and the waste it never becomes.
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+            A cart of Chromebooks sits in a closet. The dollar is still hypothetical. Recharge is the record of that
+            first batch: the photo, the wipe, the pickup options, and the file the district can keep.
           </p>
-          <div
-            className="recharge-rise mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
-            style={{ animationDelay: "140ms" }}
-          >
-            <SnapPhotoButton variant="hero" />
-            <Link href="/dashboard" prefetch className={btnSecondary}>
-              View the dashboard
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <JudgeDemoButton />
+            <SnapPhotoButton />
+            <Link href="/login" prefetch className={btnSecondary}>
+              Start a school account
             </Link>
           </div>
-          <p className="mt-4 text-sm text-muted">
-            Photos are compressed before upload. Prices and weights stay labeled as estimates.
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
+            Try the demo batch opens one sample Chromebook photo. No account and no API key. Confirm the model and
+            condition, record the wipe, compare listings, then export. The clock starts at the photo.
           </p>
         </div>
-        <div className={`${container} mt-14`} aria-hidden="true">
-          <HeroShowcase />
-        </div>
       </section>
 
-      <section aria-label="Screens from Recharge" className="py-8 sm:py-14">
-        <p className="sr-only">
-          Previews of the photo scan, value estimate, buyer map, impact dashboard, and offer status.
-        </p>
-        <ScreenMarquee />
-      </section>
-
-      <section aria-labelledby="mission-heading" className="border-t border-line">
-        <div className={`${container} grid gap-14 py-24 md:grid-cols-2 lg:gap-24 lg:py-32`}>
-          <div>
-            <p className="text-sm font-semibold tracking-[0.16em] text-moss uppercase">Vision</p>
-            <h2
-              id="mission-heading"
-              className="mt-4 max-w-[16ch] font-display text-4xl leading-[1.05] font-semibold tracking-tight text-ink sm:text-5xl"
-            >
-              A world where no school device ends up in a landfill.
-            </h2>
-          </div>
-          <div className="md:pt-10">
-            <p className="text-sm font-semibold tracking-[0.16em] text-moss uppercase">Mission</p>
-            <p className="mt-4 max-w-md text-xl leading-relaxed text-ink">
-              Help schools turn retired tech into reuse, revenue, and real environmental impact.
-            </p>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">
-              Every pound, dollar, and CO2e figure in Recharge is an estimate. The{" "}
-              <Link href="/about" prefetch className="font-semibold text-forest underline decoration-forest/30 underline-offset-4">
-                about page
-              </Link>{" "}
-              explains the method and when a photo is a demo estimate.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="impact-heading" className="border-t border-line">
-        <div className={`${container} py-20 lg:py-28`}>
-          <h2 id="impact-heading" className="sr-only">
-            Why the closet matters
+      <section aria-labelledby="path-heading" className="border-t border-line">
+        <div className={`${container} py-16`}>
+          <h2 id="path-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
+            One batch, under a minute
           </h2>
-          <dl className="grid gap-10 sm:grid-cols-3">
-            <div>
-              <dt className="font-display text-5xl font-semibold tracking-tight text-ink">62 Mt</dt>
-              <dd className="mt-3 max-w-[16rem] text-sm leading-relaxed text-muted">
-                of e-waste generated worldwide in 2022. Global E-waste Monitor.
-              </dd>
-            </div>
-            <div>
-              <dt className="font-display text-5xl font-semibold tracking-tight text-ink">
-                {formatCurrency(CLOSET_VALUE)}
-              </dt>
-              <dd className="mt-3 max-w-[16rem] text-sm leading-relaxed text-muted">
-                sitting in one sample closet. Demo prices, not a live quote.
-              </dd>
-            </div>
-            <div>
-              <dt className="font-display text-5xl font-semibold tracking-tight text-ink">5</dt>
-              <dd className="mt-3 max-w-[16rem] text-sm leading-relaxed text-muted">
-                sample buyers around Menlo Park, with a payout on each pin.
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-12">
-            <SchoolImpact hiddenWhenEmpty />
-          </div>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className={`${card} p-5`}>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-lime text-sm font-semibold text-ink">
+                  {index + 1}
+                </span>
+                <h3 className="mt-4 font-display text-xl font-semibold text-ink">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="measured-heading" className="border-t border-line">
+        <div className={`${container} py-16`}>
+          <h2 id="measured-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
+            Measured, then projected
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            Devices logged, verified reuse, and net payout are counts from the record. Pounds and CO2e stay estimates
+            until a scale or a study replaces them.
+          </p>
+          <MeasuredPanel />
+        </div>
+      </section>
+
+      <section aria-labelledby="validation-heading" className="border-t border-line">
+        <div className={`${container} py-16`}>
+          <h2 id="validation-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
+            Validation
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            A quote from a refurbisher or a school IT lead belongs here, in their words. None is printed until that
+            person says it.
+          </p>
+          <blockquote className={`${card} mt-8 max-w-2xl p-6`}>
+            <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">Placeholder</p>
+            <p className="mt-3 text-lg leading-relaxed text-ink">Quote pending.</p>
+            <footer className="mt-3 text-sm text-muted">Refurbisher or school IT lead. Not invented.</footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <section aria-labelledby="pilot-heading" className="border-t border-line">
+        <div className={`${container} py-16 lg:py-20`}>
+          <h2 id="pilot-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
+            Pilot
+          </h2>
+          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink">
+            One school. One refurbisher. One retired batch.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+            The first proof is a single closet, not a district rollout. The school identifies the Chromebooks, records
+            the wipe, and asks one shop for a real price. The stopwatch and the paid amount are what we keep.
+          </p>
         </div>
       </section>
     </>

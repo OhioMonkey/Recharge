@@ -38,6 +38,13 @@ async function drawScaled(file: File, maxEdge: number, quality: number): Promise
   }
 }
 
+export function isHeic(file: File): boolean {
+  return /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
+const HEIC_ERROR =
+  "This browser cannot read HEIC photos. Export a JPG or PNG from the camera roll and try again.";
+
 /** Resize and compress a device photo so the upload stays under about 1 MB. */
 export async function preparePhoto(file: File): Promise<File> {
   const name = file.name?.trim() || "device.jpg";
@@ -49,7 +56,8 @@ export async function preparePhoto(file: File): Promise<File> {
     const base = name.replace(/\.[^.]+$/, "") || "device";
     return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
   } catch {
-    if (file.type.startsWith("image/") && file.size <= TARGET_BYTES) return file;
+    if (isHeic(file)) throw new Error(HEIC_ERROR);
+    if (file.type.startsWith("image/") && file.size <= TARGET_BYTES && !isHeic(file)) return file;
     throw new Error("Could not prepare that photo. Try a smaller JPG or PNG.");
   }
 }
