@@ -1,14 +1,15 @@
 import { DEVICE_TYPES, type DeviceCondition } from "@/lib/types";
 
 /** Shown when a photo cannot be read and the file name does not name a device. */
-export const SAMPLE_ESTIMATE_LABEL = "Sample estimate – AI identification unavailable";
+export const SAMPLE_ESTIMATE_LABEL = "Sample estimate (photo not read)";
 
 /**
- * Shown when the vision model is not called or the gateway rejects the call.
- * Names the credential the deployment must have. No secret belongs in this string.
+ * Shown to visitors when the vision model is not configured or not funded.
+ * Setup and billing details stay in the server log (see the identify route),
+ * never on the page.
  */
 export const GATEWAY_SETUP_NOTICE =
-  "Photo identification is off until a Vercel AI Gateway credential is available. Set AI_GATEWAY_API_KEY, or enable OIDC federation on the Vercel project (Settings → Security) so functions receive x-vercel-oidc-token. Optional model override: AI_GATEWAY_MODEL. This is a labeled sample, not a reading of the photo.";
+  "Photo reading is paused on this demo.";
 
 export type PhotoIdentification = {
   deviceType: (typeof DEVICE_TYPES)[number];
@@ -84,7 +85,7 @@ function uncertainSample(): PhotoIdentification {
     confidence: null,
     source: "demo",
     uncertain: true,
-    message: `${SAMPLE_ESTIMATE_LABEL}. The photo was not read, and the file name did not name a device. Set the device type, brand, and condition. The range updates as you correct them.`,
+    message: `${SAMPLE_ESTIMATE_LABEL}. The file name did not name a device. Set the device type, brand, and condition. The range updates as you correct them.`,
   };
 }
 
@@ -110,7 +111,7 @@ export function identifyFromPhoto(fileName: string): PhotoIdentification {
     confidence: null,
     source: "demo",
     uncertain: false,
-    message: `Sample estimate from the file name “${fileName}”, not from the photo. Correct anything that looks wrong.`,
+    message: `Details guessed from the file name “${fileName}”, not the photo. Correct anything that looks wrong.`,
   };
 }
 
@@ -129,12 +130,12 @@ export function identificationFailureNotice(error: unknown): string {
     return GATEWAY_SETUP_NOTICE;
   }
   if (/credit|payment method|insufficient funds|budget exceeded|quota/i.test(message)) {
-    return "The vision model did not run because the AI Gateway account has no credits. Add credits in the Vercel AI Gateway settings, then try the photo again. This is a labeled sample, not a reading of the photo.";
+    return GATEWAY_SETUP_NOTICE;
   }
   if (/timeout|timed out|aborted|AbortError/i.test(message)) {
-    return "The vision model timed out before it could read the photo. This is a labeled sample, not a reading of the photo.";
+    return "Photo reading took too long. Try the photo again.";
   }
-  return "The vision model could not read this photo. This is a labeled sample, not a reading of the photo.";
+  return "The photo could not be read. Try a clearer photo.";
 }
 
 /** Keep the demo fields, and say why the photo itself was not read. */

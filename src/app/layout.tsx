@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { focusRing } from "@/components/ui";
 import { AccountProvider } from "@/lib/account";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,13 +19,28 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Turn your school's dead tech into dollars, not landfill. Snap a device, see the pounds kept out of the waste stream, and request a buyer offer.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Recharge — school e-waste, turned into revenue",
     template: "%s · Recharge",
   },
-  description:
-    "Turn your school's dead tech into dollars, not landfill. Snap a device, see the pounds kept out of the waste stream, and request a buyer offer.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Recharge",
+    title: "Recharge: turn your school's old devices into money, not e-waste",
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Recharge: turn your school's old devices into money, not e-waste",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -110,6 +110,9 @@ export function OffersBoard() {
               ? "A PDF of the batch was downloaded, without serial numbers. If the listing has an email, your mail app opened with that summary. Record the shop's quote when they reply. Only a paid amount you enter counts as money received."
               : "Recharge saved this practice request. Nothing was sent to a shop. The buttons below are simulated. Demo payouts are not quotes and are not money received."}
           </p>
+          <Link href="/dashboard" className={`${btnPrimary} mt-4`}>
+            Next: see the impact →
+          </Link>
         </section>
       ) : null}
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

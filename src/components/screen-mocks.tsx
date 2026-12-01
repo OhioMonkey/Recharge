@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { formatCurrency } from "@/lib/format";
+import { DEMO_DEVICE_INPUT, DEMO_ESTIMATE, DEMO_LABEL, DEMO_POUNDS, DEMO_QUOTES } from "@/lib/demo-device";
+import { formatCurrency, formatPounds } from "@/lib/format";
+
+const NEAREST = DEMO_QUOTES.slice(0, 3);
+const TOP_OFFER = DEMO_QUOTES[0];
 
 function BrowserChrome({ url, children }: { url: string; children: ReactNode }) {
   return (
@@ -55,14 +59,14 @@ export function ValueRevealMock({ roomy = false }: { roomy?: boolean }) {
         <p
           className={`mt-2 font-display font-semibold tracking-tight text-ink ${roomy ? "text-4xl leading-none whitespace-nowrap sm:text-5xl" : "text-5xl sm:text-6xl"}`}
         >
-          {formatCurrency(110)}–{formatCurrency(158)}
+          {formatCurrency(DEMO_ESTIMATE.low)}–{formatCurrency(DEMO_ESTIMATE.high)}
         </p>
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
-          This device keeps 4.2 lb out of the landfill.
+          This device keeps {formatPounds(DEMO_POUNDS)} out of the landfill.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <span className="rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white">
-            Dell Chromebook
+            {DEMO_LABEL}
           </span>
           <span className="rounded-full bg-lime px-3 py-1 text-xs font-semibold text-ink">
             Working · reuse
@@ -80,7 +84,9 @@ export function ScanPhoneMock() {
         <p className="text-[10px] font-semibold tracking-[0.14em] text-moss uppercase">Photo</p>
         <p className="mt-1 font-display text-lg leading-none font-semibold text-ink">Reading the device</p>
         <ScanPreview />
-        <p className="mt-2 text-[11px] text-muted">Laptop · Dell · about 2019</p>
+        <p className="mt-2 text-[11px] text-muted">
+          {DEMO_DEVICE_INPUT.deviceType} · {DEMO_LABEL}
+        </p>
       </div>
     </PhoneChrome>
   );
@@ -94,15 +100,16 @@ function MapMock() {
         <path d="M20 40c30 16 40-10 70-4s30 24 60 12 40-28 70-8 30 18 50 6" fill="none" stroke="#ffffff" strokeWidth="8" />
         <path d="M10 110c36 8 40-18 78-8s28 22 62 10 48-20 74-6 24 14 46 4" fill="none" stroke="#b7d7c6" strokeWidth="6" />
       </svg>
-      <span className="absolute top-7 left-8 rounded-full border-2 border-lime bg-forest px-2 py-1 text-[11px] font-bold text-white">
-        $128
-      </span>
-      <span className="absolute top-16 left-32 rounded-full border-2 border-lime bg-forest px-2 py-1 text-[11px] font-bold text-white">
-        $96
-      </span>
-      <span className="absolute top-5 right-8 rounded-full border-2 border-forest bg-lime px-2 py-1 text-[11px] font-bold text-ink">
-        $142
-      </span>
+      {NEAREST.map((quote, index) => (
+        <span
+          key={quote.buyer.id}
+          className={`absolute rounded-full border-2 px-2 py-1 text-[11px] font-bold ${
+            ["top-7 left-8", "top-16 left-32", "top-5 right-8"][index]
+          } ${index === 0 ? "border-forest bg-lime text-ink" : "border-lime bg-forest text-white"}`}
+        >
+          {formatCurrency(quote.payout)}
+        </span>
+      ))}
     </div>
   );
 }
@@ -112,18 +119,14 @@ export function BuyerMapMock() {
     <BrowserChrome url="recharge.school/log">
       <MapMock />
       <ul className="divide-y divide-line px-4">
-        {[
-          ["Peninsula Refurb", "0.4 mi", 128],
-          ["Bay Device Rescue", "2.8 mi", 118],
-          ["Alma Parts Desk", "1.7 mi", 96],
-        ].map(([name, distance, payout]) => (
-          <li key={String(name)} className="flex items-center justify-between py-2.5 text-sm">
+        {NEAREST.map((quote) => (
+          <li key={quote.buyer.id} className="flex items-center justify-between py-2.5 text-sm">
             <span>
-              <span className="block font-semibold text-ink">{name}</span>
-              <span className="text-xs text-muted">{distance}</span>
+              <span className="block font-semibold text-ink">{quote.buyer.name}</span>
+              <span className="text-xs text-muted">{quote.distanceMiles} mi</span>
             </span>
             <span className="font-semibold text-forest tabular-nums">
-              {formatCurrency(Number(payout))}
+              {formatCurrency(quote.payout)}
             </span>
           </li>
         ))}
@@ -170,10 +173,14 @@ export function OfferMock() {
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-semibold text-ink">Laptop · Dell Chromebook</p>
-            <p className="mt-1 text-xs text-muted">Peninsula Refurb · Working</p>
+            <p className="font-semibold text-ink">
+              {DEMO_DEVICE_INPUT.deviceType} · {DEMO_LABEL}
+            </p>
+            <p className="mt-1 text-xs text-muted">{TOP_OFFER?.buyer.name} · Working</p>
           </div>
-          <p className="font-display text-2xl font-semibold text-forest">{formatCurrency(128)}</p>
+          <p className="font-display text-2xl font-semibold text-forest">
+            {formatCurrency(TOP_OFFER?.payout ?? 0)}
+          </p>
         </div>
         <div className="mt-4 flex items-center justify-between">
           <span className="rounded-full bg-lime px-2.5 py-1 text-[11px] font-semibold text-ink">
