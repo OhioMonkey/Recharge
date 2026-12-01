@@ -10,11 +10,13 @@ const fileFocus =
 
 const heroButton = `recharge-press inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-[0_18px_40px_-24px_rgba(15,92,61,0.85)] hover:bg-moss sm:w-auto ${focusRing} ${fileFocus} has-[:focus-visible]:ring-lime`;
 
+const secondaryButton = `recharge-press inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card px-6 text-base font-semibold text-ink shadow-sm hover:border-forest/30 hover:bg-forest/5 sm:w-auto ${focusRing} ${fileFocus} has-[:focus-visible]:ring-forest`;
+
 export function SnapPhotoButton({
   variant = "primary",
   label = "Snap a photo",
 }: {
-  variant?: "primary" | "accent" | "hero";
+  variant?: "primary" | "accent" | "hero" | "secondary";
   label?: string;
 }) {
   const router = useRouter();
@@ -29,7 +31,9 @@ export function SnapPhotoButton({
       ? heroButton
       : variant === "accent"
         ? `${btnAccent} ${fileFocus} has-[:focus-visible]:ring-lime`
-        : `${btnPrimary} ${fileFocus} has-[:focus-visible]:ring-forest`;
+        : variant === "secondary"
+          ? secondaryButton
+          : `${btnPrimary} ${fileFocus} has-[:focus-visible]:ring-forest`;
 
   async function onFile(file: File | undefined) {
     if (!file || busy) return;
@@ -45,7 +49,7 @@ export function SnapPhotoButton({
   }
 
   return (
-    <div className={variant === "hero" ? "w-full sm:w-auto" : undefined}>
+    <div className={variant === "hero" || variant === "secondary" ? "w-full sm:w-auto" : undefined}>
       <label className={className}>
         <input
           type="file"

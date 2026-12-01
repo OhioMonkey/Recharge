@@ -1,5 +1,6 @@
 import { MOCK_BUYERS, quoteMockBuyers } from "@/lib/buyers";
 import { readStoredDevices, writeStoredDevices } from "@/lib/devices";
+import { co2eKg, weightLbs } from "@/lib/impact";
 import { readStoredOffers, writeStoredOffers } from "@/lib/offers";
 import type { Device, Offer, OfferStatus } from "@/lib/types";
 import { mockEstimate, type ValuationInput } from "@/lib/valuation";
@@ -118,6 +119,51 @@ function atDaysAgo(now: Date, days: number): string {
   date.setUTCHours(16, 0, 0, 0);
   date.setUTCDate(date.getUTCDate() - days);
   return date.toISOString();
+}
+
+export type SampleClosetEstimate = {
+  name: string;
+  deviceUnits: number;
+  estimatedDollars: number;
+  pounds: number;
+  co2eKg: number;
+  deviceTypes: string[];
+};
+
+/**
+ * Demo price, weight, and CO2e for the fictional closet.
+ * Uses the same seeds and estimate rules as buildSampleSchool, without a clock.
+ */
+export function estimateSampleCloset(): SampleClosetEstimate {
+  let deviceUnits = 0;
+  let estimatedDollars = 0;
+  let pounds = 0;
+  let co2e = 0;
+  const deviceTypes: string[] = [];
+
+  for (const seed of SEEDS) {
+    const estimate = mockEstimate({
+      deviceType: seed.deviceType,
+      brand: seed.brand,
+      model: seed.model,
+      condition: seed.condition,
+      quantity: seed.quantity,
+    });
+    deviceUnits += seed.quantity;
+    estimatedDollars += estimate.midpoint;
+    pounds += weightLbs(seed.deviceType, seed.quantity);
+    co2e += co2eKg(seed.deviceType, seed.condition, seed.quantity);
+    if (!deviceTypes.includes(seed.deviceType)) deviceTypes.push(seed.deviceType);
+  }
+
+  return {
+    name: SAMPLE_SCHOOL_NAME,
+    deviceUnits,
+    estimatedDollars,
+    pounds,
+    co2eKg: co2e,
+    deviceTypes,
+  };
 }
 
 /** Six fictional devices and one offer in every status. Nothing here is a real school. */

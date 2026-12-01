@@ -216,6 +216,34 @@ label:has(input:focus-visible) {
   animation: recharge-rise var(--duration-reveal) var(--ease-out) both;
 }
 
+@keyframes recharge-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.recharge-float {
+  animation: recharge-float 5.5s var(--ease-in-out) infinite;
+}
+
+@keyframes recharge-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.recharge-draw {
+  transform-origin: left center;
+  animation: recharge-draw 0.7s var(--ease-out) 0.12s both;
+}
+
 .recharge-scan-line {
   position: absolute;
   left: 0;
@@ -368,6 +396,8 @@ label:has(input:focus-visible) {
 
   .recharge-skeleton,
   .recharge-rise,
+  .recharge-float,
+  .recharge-draw,
   .recharge-scan-line,
   .recharge-marquee-track {
     animation: none;
