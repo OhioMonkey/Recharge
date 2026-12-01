@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { btnPrimary, card, container } from "@/components/ui";
+import { btnPrimary, card, container, focusRing } from "@/components/ui";
 import { useAccount } from "@/lib/account";
 import { ACCOUNT_SETUP_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -52,12 +52,16 @@ function JoinForm() {
           {error}
         </p>
       ) : null}
-      {message ? <p className="mt-4 text-sm text-ink">{message}</p> : null}
+      {message ? (
+        <p role="status" className="mt-4 text-sm text-ink">
+          {message}
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" className={btnPrimary} onClick={() => void accept()} disabled={pending || !token}>
           {pending ? "Joining…" : "Accept invite"}
         </button>
-        <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-forest underline">
+        <Link href="/login" className={`inline-flex min-h-11 items-center font-semibold text-forest underline ${focusRing}`}>
           Sign in
         </Link>
       </div>

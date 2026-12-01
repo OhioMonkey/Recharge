@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { btnPrimary, btnSecondary, card, focusRing } from "@/components/ui";
 import { formatCurrency, formatWhen } from "@/lib/format";
 import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel, setOfferQuote } from "@/lib/offers";
 import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
@@ -110,6 +110,9 @@ export function OffersBoard() {
               ? "A PDF of the batch was downloaded, without serial numbers. If the listing has an email, your mail app opened with that summary. Record the shop's quote when they reply. Only a paid amount you enter counts as money received."
               : "Recharge saved this practice request. Nothing was sent to a shop. The buttons below are simulated. Demo payouts are not quotes and are not money received."}
           </p>
+          <Link href="/dashboard" className={`${btnPrimary} mt-4`}>
+            Next: see the impact →
+          </Link>
         </section>
       ) : null}
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -229,7 +232,7 @@ export function OffersBoard() {
                         inputMode="decimal"
                         value={quoteAmount}
                         onChange={(event) => setQuoteAmount(event.target.value)}
-                        className="w-28 rounded-lg border border-line px-2 py-2 text-sm"
+                        className={`min-h-11 w-28 rounded-lg border border-line bg-card px-3 text-sm ${focusRing}`}
                       />
                       <button type="submit" className={btnSecondary} disabled={busy}>
                         {busy ? "Saving…" : "Save quote"}

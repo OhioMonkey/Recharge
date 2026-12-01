@@ -216,10 +216,15 @@ export function ValuationResults({
           role="status"
           className="mt-6 rounded-lg border border-forest/15 bg-forest-soft px-3 py-2 text-sm text-ink"
         >
-          Demo request saved for {requestedBuyerName}. No buyer has been contacted.{" "}
-          <Link href="/offers" className="font-semibold text-forest underline">
-            View offers
-          </Link>
+          Demo request saved for {requestedBuyerName}. No buyer has been contacted.
+          <span className="mt-3 flex flex-wrap gap-3">
+            <Link href="/dashboard" className={btnPrimary}>
+              Next: see the impact →
+            </Link>
+            <Link href="/offers" className={btnGhost}>
+              View offers
+            </Link>
+          </span>
         </p>
       ) : null}
       {saveError ? (

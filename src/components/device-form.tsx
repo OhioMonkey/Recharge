@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { DemoSteps } from "@/components/demo-steps";
+import { DeviceFacts } from "@/components/device-facts";
 import { Field } from "@/components/field";
 import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
@@ -9,6 +11,7 @@ import { quoteBuyers, type BuyerQuote } from "@/lib/buyers";
 import { isHeic, preparePhoto } from "@/lib/compress-image";
 import { finishBatchTimer } from "@/lib/batch-timer";
 import { useAccount } from "@/lib/account";
+import { chromeOsModelsFor, findChromeOsDevice } from "@/lib/device-info";
 import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
 import {
@@ -93,12 +96,26 @@ function looksLikeImage(file: File) {
   return file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|heic|bmp)$/i.test(file.name);
 }
 
+function noSubscribe() {
+  return () => {};
+}
+
+function clientMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function serverMonth(): string | null {
+  return null;
+}
+
 export function DeviceForm() {
   const router = useRouter();
   const account = useAccount();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [wiped, setWiped] = useState(false);
   const [sameUnits, setSameUnits] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -190,7 +207,12 @@ export function DeviceForm() {
     );
   }, []);
 
-  const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
+  const publishEstimate = useCallback(async (raw: ValuationInput, scanId: number | null) => {
+    // Every estimate path checks the model against Google's ChromeOS update list.
+    const input: ValuationInput = {
+      ...raw,
+      updateStatus: findChromeOsDevice(raw.brand, raw.model)?.status ?? null,
+    };
     const estimate = marketEstimate(input);
     const quotes = await quoteBuyers(input, estimate);
     if (scanId != null && scanRef.current !== scanId) return;
@@ -285,6 +307,13 @@ export function DeviceForm() {
   }, []);
 
   const uncertain = identification ? isUncertainIdentification(identification) : false;
+  // The current month is read on the client only, so the prerendered page stays stable.
+  const thisMonth = useSyncExternalStore(noSubscribe, clientMonth, serverMonth);
+  const chromeOs = useMemo(
+    () => (thisMonth ? findChromeOsDevice(form.brand, form.model, new Date(`${thisMonth}-01T12:00:00`)) : null),
+    [form.brand, form.model, thisMonth],
+  );
+  const modelSuggestions = useMemo(() => chromeOsModelsFor(form.brand), [form.brand]);
   const photoBadge = identification ? identificationBadge(identification) : null;
 
   useEffect(() => {
@@ -371,8 +400,14 @@ export function DeviceForm() {
     if (Object.keys(next).length > 0) {
       const order = ["deviceType", "condition", "quantity", "brand", "model", "year", "serial", "assetTag", "notes"] as const;
       const first = order.find((key) => next[key]);
-      if (first === "deviceType") document.getElementById("device_type")?.focus();
-      else if (first) document.getElementById(first)?.focus();
+      const hidden = next.year || next.serial || next.assetTag || next.notes;
+      if (hidden) setDetailsOpen(true);
+      const ids: Partial<Record<(typeof order)[number], string>> = {
+        deviceType: "device_type",
+        assetTag: "asset_tag",
+      };
+      // Wait a tick so a field inside the district-record section is open before focus.
+      if (first) setTimeout(() => document.getElementById(ids[first] ?? first)?.focus(), 0);
       return null;
     }
     return { quantity: Number(form.quantity) };
@@ -651,7 +686,7 @@ export function DeviceForm() {
     if (libraryRef.current) libraryRef.current.value = "";
   }
 
-  const confirmModel =
+const confirmModel =
     !identification || identification.source !== "model" || identification.confidence == null || identification.confidence < 0.6 || identification.uncertain;
   const sampleBody =
     identification?.uncertain && identification.message.startsWith(SAMPLE_ESTIMATE_LABEL)
@@ -660,8 +695,19 @@ export function DeviceForm() {
 
   const fileClass = "sr-only";
 
+  const demoStep = requestedName
+    ? 5
+    : selectedBuyerId
+      ? 4
+      : result
+        ? 3
+        : photoFile || identification
+          ? 2
+          : 1;
+
   return (
     <div>
+      <DemoSteps current={demoStep} />
       <form onSubmit={onEstimate} className="mt-8 space-y-6" noValidate>
         <section aria-labelledby="photo-heading" className={`${card} p-5 sm:p-6`}>
           <h2 id="photo-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
@@ -895,8 +941,55 @@ export function DeviceForm() {
                 aria-describedby={describedBy("model", true, Boolean(errors.model))}
                 className={inputClass(Boolean(errors.model))}
                 placeholder="Chromebook 3100"
+                list={modelSuggestions.length > 0 ? "chromeos-models" : undefined}
+              />
+              {modelSuggestions.length > 0 ? (
+                <datalist id="chromeos-models">
+                  {modelSuggestions.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              ) : null}
+            </Field>
+            <div className="sm:col-span-2">
+              <DeviceFacts brand={form.brand} model={form.model} match={chromeOs} />
+            </div>
+            <Field
+              id="quantity"
+              label="Quantity"
+              required
+              hint="How many in this batch. The range and the pounds cover all of them."
+              error={errors.quantity}
+            >
+              <input
+                id="quantity"
+                name="quantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                step={1}
+                required
+                value={form.quantity}
+                onChange={(event) => update("quantity", event.target.value)}
+                aria-invalid={errors.quantity ? true : undefined}
+                aria-describedby={describedBy("quantity", true, Boolean(errors.quantity))}
+                className={inputClass(Boolean(errors.quantity))}
               />
             </Field>
+          </div>
+          <details
+            className="group mt-5 rounded-xl border border-line bg-card"
+            open={detailsOpen}
+            onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+          >
+            <summary className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold text-ink ${focusRing}`}>
+              <span>District record and fees <span className="font-normal text-muted">(optional)</span></span>
+              <span aria-hidden="true" className="text-muted transition group-open:rotate-180">⌄</span>
+            </summary>
+            <p className="px-4 text-sm leading-relaxed text-muted">
+              Serial, asset tag, approver, wipe confirmation, receipt, fees, and notes. Fill these in now or later. They never reach a buyer.
+            </p>
+          <div className="grid gap-5 p-4 sm:grid-cols-2">
             <Field id="year" label="Estimated year" hint="Optional. From the photo, if a year was visible." error={errors.year}>
               <input
                 id="year"
@@ -1017,30 +1110,8 @@ export function DeviceForm() {
                 className={inputClass()}
               />
             </Field>
-            <Field
-              id="quantity"
-              label="Quantity"
-              required
-              hint="How many in this batch. The range and the pounds cover all of them."
-              error={errors.quantity}
-            >
-              <input
-                id="quantity"
-                name="quantity"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                step={1}
-                required
-                value={form.quantity}
-                onChange={(event) => update("quantity", event.target.value)}
-                aria-invalid={errors.quantity ? true : undefined}
-                aria-describedby={describedBy("quantity", true, Boolean(errors.quantity))}
-                className={inputClass(Boolean(errors.quantity))}
-              />
-            </Field>
-          </div>
-          <div className="mt-5">
+            </div>
+            <div className="px-4 pb-4">
             <Field id="notes" label="Notes" hint="Optional. Cracked lid, missing cable, cart 4." error={errors.notes}>
               <textarea
                 id="notes"
@@ -1054,7 +1125,8 @@ export function DeviceForm() {
                 placeholder="Missing cable, cracked screen, still boots…"
               />
             </Field>
-          </div>
+            </div>
+          </details>
         </section>
 
         {estimateError ? (

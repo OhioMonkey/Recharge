@@ -24,8 +24,8 @@ const MORE = [
 
 function navClass(active: boolean) {
   return active
-    ? `recharge-press rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white ${focusRing}`
-    : `recharge-press rounded-lg px-3 py-2 text-sm font-medium text-ink/80 hover:bg-ink/5 ${focusRing}`;
+    ? `recharge-press inline-flex min-h-11 items-center rounded-lg bg-forest px-3 text-sm font-semibold text-white ${focusRing}`
+    : `recharge-press inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink/80 hover:bg-ink/5 ${focusRing}`;
 }
 
 export function SiteHeader() {
@@ -73,7 +73,7 @@ export function SiteHeader() {
           href="/"
           prefetch
           aria-label="Recharge, home"
-          className={`recharge-press rounded-lg ${focusRing}`}
+          className={`recharge-press inline-flex min-h-11 items-center rounded-lg ${focusRing}`}
         >
           <Logo markSize={34} />
         </Link>
@@ -83,10 +83,10 @@ export function SiteHeader() {
               Saved only on this device
             </p>
           ) : null}
-          <button type="button" className={btnSecondary} onClick={() => void exportLog()} title="School log for district approval. Not a file for buyers.">
+          <button type="button" className={btnSecondary} onClick={() => void exportLog()}>
             Export log
+            <span className="sr-only">. School log for district approval. Not a file for buyers.</span>
           </button>
-          {exportNote ? <p className="sr-only" role="status">{exportNote}</p> : null}
         </div>
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => {
@@ -114,7 +114,7 @@ export function SiteHeader() {
         </nav>
         <button
           type="button"
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 lg:hidden ${focusRing}`}
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-ink/5 lg:hidden ${focusRing}`}
           aria-expanded={open}
           aria-controls="site-menu"
           onClick={toggleMenu}
@@ -123,12 +123,15 @@ export function SiteHeader() {
           <MenuIcon open={open} />
         </button>
       </div>
-      {open ? (
-        <nav
-          id="site-menu"
-          aria-label="Mobile"
-          className="border-t border-line lg:hidden"
-        >
+      <p className="sr-only" role="status">
+        {exportNote}
+      </p>
+      <nav
+        id="site-menu"
+        aria-label="Mobile"
+        hidden={!open}
+        className="border-t border-line lg:hidden"
+      >
           <ul className={`${container} flex flex-col gap-1 py-3`}>
             {LINKS.map((link) => {
               const active = pathname === link.href;
@@ -138,7 +141,7 @@ export function SiteHeader() {
                     href={link.href}
                     prefetch
                     aria-current={active ? "page" : undefined}
-                    className={`${navClass(active)} block`}
+                    className={`${navClass(active)} w-full`}
                     onClick={closeMenu}
                   >
                     {link.label}
@@ -154,7 +157,7 @@ export function SiteHeader() {
                     href={link.href}
                     prefetch
                     aria-current={active ? "page" : undefined}
-                    className={`${navClass(active)} block`}
+                    className={`${navClass(active)} w-full`}
                     onClick={closeMenu}
                   >
                     {link.label}
@@ -168,12 +171,14 @@ export function SiteHeader() {
             <li>
               <button type="button" className={`${btnSecondary} w-full`} onClick={() => void exportLog()}>
                 Export log
+                <span className="sr-only">. School log for district approval. Not a file for buyers.</span>
               </button>
             </li>
             <li className="pt-2">
               <Link
                 href="/login"
                 prefetch
+                aria-current={pathname === "/login" ? "page" : undefined}
                 className={`${btnPrimary} w-full`}
                 onClick={closeMenu}
               >
@@ -181,8 +186,7 @@ export function SiteHeader() {
               </Link>
             </li>
           </ul>
-        </nav>
-      ) : null}
+      </nav>
     </header>
   );
 }

@@ -24,8 +24,8 @@ function priceIcon(label: string, selected: boolean) {
   return L.divIcon({
     className: "recharge-pin-wrap",
     html: `<span class="recharge-pin${selectedClass}">${label}</span>`,
-    iconSize: [88, 36],
-    iconAnchor: [44, 36],
+    iconSize: [88, 44],
+    iconAnchor: [44, 44],
     popupAnchor: [0, -32],
   });
 }
@@ -144,6 +144,7 @@ export default function BuyerMapCanvas({
               <p>
                 <a href={offer.buyer.website} target="_blank" rel="noreferrer">
                   Website
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </p>
             ) : null}
@@ -151,6 +152,7 @@ export default function BuyerMapCanvas({
               <p>
                 <a href={offer.buyer.mapUrl} target="_blank" rel="noreferrer">
                   OpenStreetMap
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </p>
             ) : null}

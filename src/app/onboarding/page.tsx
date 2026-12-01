@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
-import { btnPrimary, card, container, inputClass } from "@/components/ui";
+import { btnPrimary, card, container, describedBy, focusRing, inputClass } from "@/components/ui";
 import { useAccount } from "@/lib/account";
 import { ACCOUNT_SETUP_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -57,26 +57,28 @@ export default function OnboardingPage() {
         {account.schoolName ? (
           <p className="mt-4 text-sm text-ink">
             You already belong to {account.schoolName}.{" "}
-            <Link href="/school" className="font-semibold text-forest underline">
+            <Link href="/school" className={`font-semibold text-forest underline ${focusRing}`}>
               Invite staff
             </Link>
           </p>
         ) : (
           <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-            <Field id="school_name" label="School name" required>
+            <Field id="school_name" label="School name" required error={error ?? undefined}>
               <input
                 id="school_name"
+                autoComplete="organization"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={describedBy("school_name", false, Boolean(error))}
                 className={inputClass(Boolean(error))}
               />
             </Field>
-            {error ? (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {error}
+            {message ? (
+              <p role="status" className="text-sm text-ink">
+                {message}
               </p>
             ) : null}
-            {message ? <p className="text-sm text-ink">{message}</p> : null}
             <button type="submit" className={`${btnPrimary} w-full`} disabled={pending || !account.email}>
               {pending ? "Creating…" : "Create school"}
             </button>

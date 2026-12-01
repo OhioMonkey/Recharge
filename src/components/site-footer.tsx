@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { container, focusRing } from "@/components/ui";
 
@@ -13,6 +16,8 @@ const LINKS = [
 ] as const;
 
 export function SiteFooter() {
+  const pathname = usePathname();
+
   return (
     <footer className="mt-auto border-t border-line bg-card">
       <div
@@ -30,7 +35,8 @@ export function SiteFooter() {
               key={link.href}
               href={link.href}
               prefetch
-              className={`recharge-press rounded-md text-sm font-medium text-ink hover:text-forest ${focusRing}`}
+              aria-current={pathname === link.href ? "page" : undefined}
+              className={`recharge-press inline-flex min-h-11 min-w-11 items-center rounded-md text-sm font-medium text-ink hover:text-forest ${focusRing}`}
             >
               {link.label}
             </Link>

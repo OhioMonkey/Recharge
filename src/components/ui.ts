@@ -19,9 +19,9 @@ export const container = "mx-auto w-full max-w-6xl px-5 sm:px-6";
 
 export function inputClass(invalid = false): string {
   return [
-    "mt-1.5 w-full scroll-mt-28 rounded-lg border bg-card px-3 py-2.5 text-sm text-ink shadow-sm transition",
-    "placeholder:text-muted/80",
-    "focus:border-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30",
+    "mt-1.5 min-h-11 w-full scroll-mt-28 rounded-lg border bg-card px-3 py-2.5 text-sm text-ink shadow-sm",
+    "placeholder:text-muted",
+    "focus:border-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest",
     "disabled:cursor-not-allowed disabled:bg-paper disabled:opacity-70",
     invalid ? "border-danger" : "border-line",
   ].join(" ");

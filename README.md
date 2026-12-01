@@ -26,7 +26,7 @@ The validation quote on the home page is blank on purpose. It stays empty until 
 - Condition stays blank until a person chooses it. An asset tag stays on the school record and is not shown to a shop.
 - A resale range is the 25th, median, and 75th percentile of completed sales in `data/market/comps.json` for that model and condition, inside 90 days of the catalog date. The screen shows the count, the source link, and a price confidence of high, medium, or low. One or a few sales stay low confidence. If nothing matches, the screen says no sales are on file. It does not invent a dollar figure. Buyer offers are a separate list. Shop pins stay listings until that shop publishes a price.
 - Weight on the estimate is a manufacturer spec for one configuration, with the spec URL. If the model is not in the file, no batch weight is shown. The dashboard's pounds and CO2e stay labeled as projections.
-- Shop search uses OpenStreetMap (Overpass, then Nominatim). It needs no key. If the directory does not respond, the map says the shops are fictional samples.
+- Shop search uses OpenStreetMap (Overpass, then Nominatim). It needs no key. The map stays empty until a place is chosen, and it lists real shops within 15 miles. Shop pins do not show an invented price.
 - A practice request never contacts a shop and never counts as money received. A signed-in school can download a quote request with no serial numbers and open a mail draft when the listing has an email.
 - The dashboard separates measured results (devices logged, verified reuse, net payout, time from photo to export) from projected pounds and CO2e.
 
