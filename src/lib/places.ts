@@ -260,7 +260,26 @@ export function nearestBuyers(buyers: Buyer[], origin: PlaceOrigin, limit = 12):
       distanceMiles(origin.lat, origin.lng, a.lat, a.lng) -
         distanceMiles(origin.lat, origin.lng, b.lat, b.lng) || a.name.localeCompare(b.name),
   );
-  return unique.slice(0, limit);
+  // Keep the nearest of each kind first, so recyclers and repair shops are not
+  // crowded out by a cluster of computer stores, then fill by distance.
+  const picked: Buyer[] = [];
+  const kinds = new Set<string>();
+  for (const buyer of unique) {
+    if (kinds.has(buyer.kind)) continue;
+    kinds.add(buyer.kind);
+    picked.push(buyer);
+  }
+  for (const buyer of unique) {
+    if (picked.length >= limit) break;
+    if (!picked.includes(buyer)) picked.push(buyer);
+  }
+  return picked
+    .slice(0, limit)
+    .sort(
+      (a, b) =>
+        distanceMiles(origin.lat, origin.lng, a.lat, a.lng) -
+          distanceMiles(origin.lat, origin.lng, b.lat, b.lng) || a.name.localeCompare(b.name),
+    );
 }
 
 /** Reuse a cached shop list for this search, dropping shops outside the stated radius. */

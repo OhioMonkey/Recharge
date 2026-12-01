@@ -43,7 +43,7 @@ export default function MatchingPage() {
       <PageIntro
         eyebrow="Matching"
         title="Shops near the school."
-        description="Enter a ZIP or address, or use your location. Recharge looks up real electronics recyclers, repair shops, and computer shops on OpenStreetMap. Payouts on the pins are still estimates. If the lookup fails, the map says so and shows fictional sample shops."
+        description="Enter a ZIP or address, or use your location. Recharge looks up real electronics recyclers, repair shops, and computer shops on OpenStreetMap. Payouts on the pins are still estimates. If the lookup fails, the page says so instead of showing made-up shops."
       />
 
       <ol className="mt-10 grid gap-4 md:grid-cols-3">

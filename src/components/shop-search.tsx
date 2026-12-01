@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BuyerMap } from "@/components/buyer-map";
 import { btnPrimary, btnSecondary, inputClass } from "@/components/ui";
-import { buyerKindLabel, quoteBuyersAt, quoteMockBuyers, type BuyerQuote } from "@/lib/buyers";
+import { buyerKindLabel, quoteBuyersAt, type BuyerQuote } from "@/lib/buyers";
 import { formatCurrency, formatMiles } from "@/lib/format";
 import { takeLatest } from "@/lib/lookup-generation";
 import { fetchPlaceDirectory } from "@/lib/place-client";
-import { sampleDirectory, type PlaceDirectory } from "@/lib/places";
+import type { PlaceDirectory } from "@/lib/places";
 import type { ValuationEstimate, ValuationInput } from "@/lib/valuation";
 
 const STORAGE_KEY = "recharge.place";
+
+/** Quick picks so a first-time visitor sees real shops in one tap. */
+const EXAMPLE_PLACES = ["Menlo Park, CA 94025", "Austin, TX 78701", "Columbus, OH 43215"] as const;
 
 type SavedPlace = {
   query: string;
@@ -67,10 +70,8 @@ export function ShopSearch({
     const valuationInput: ValuationInput = { deviceType, brand, model, condition, quantity };
     const valuation: ValuationEstimate = { low, midpoint, high, summary };
     const fees = { pickupFee, otherFee };
-    if (!directory || directory.buyers.length === 0) {
-      if (directory && directory.source === "openstreetmap") return [];
-      return quoteMockBuyers(valuationInput, valuation, fees);
-    }
+    // Only real shops near a place the school chose. No place yet means no list.
+    if (!directory || directory.buyers.length === 0) return [];
     return quoteBuyersAt(directory.buyers, directory.origin, valuationInput, valuation, fees);
   }, [directory, deviceType, brand, model, condition, quantity, low, midpoint, high, summary, pickupFee, otherFee]);
 
@@ -101,11 +102,7 @@ export function ShopSearch({
         });
       } catch (caught) {
         if (lookupGeneration.current !== generation) return;
-        const message = caught instanceof Error ? caught.message : "Could not look up shops.";
-        setError(message);
-        setDirectory(
-          sampleDirectory(`${message} Showing fictional sample shops around Menlo Park instead.`),
-        );
+        setError(caught instanceof Error ? caught.message : "Could not look up shops.");
       }
     })();
   }, []);
@@ -125,9 +122,7 @@ export function ShopSearch({
       });
     } catch (caught) {
       if (lookupGeneration.current !== generation) return;
-      const message = caught instanceof Error ? caught.message : "Could not look up shops.";
-      setError(message);
-      setDirectory(sampleDirectory(`${message} Showing fictional sample shops around Menlo Park instead.`));
+      setError(caught instanceof Error ? caught.message : "Could not look up shops.");
     } finally {
       if (lookupGeneration.current === generation) setLoading(false);
     }
@@ -167,12 +162,13 @@ export function ShopSearch({
 
   const activeId = selectedId ?? localSelected;
   const choose = onSelect ?? setLocalSelected;
-  const shown = directory ?? sampleDirectory("Enter a school ZIP or address, or use your location. Until then, these are fictional sample shops around Menlo Park.");
-  const origin = directory?.origin ?? shown.origin;
   const best = quotes.reduce((max, quote) => Math.max(max, quote.payout), 0);
-  const mapLabel = shown.source === "sample"
-    ? "Map of fictional sample listings around Menlo Park"
-    : `Map of listings near ${shown.origin.label}`;
+  const mapLabel = directory ? `Map of shops near ${directory.origin.label}` : "Map";
+  const statusText = loading
+    ? "Searching OpenStreetMap for repair shops, recyclers, and computer stores…"
+    : directory
+      ? directory.message
+      : "Choose where the devices are. Recharge lists real repair shops, recyclers, and computer stores within 15 miles.";
 
   return (
     <div>
@@ -202,64 +198,83 @@ export function ShopSearch({
       <p id="school-place-hint" className="mt-2 text-sm leading-relaxed text-muted">
         Names, addresses, and distances come from OpenStreetMap. A listing is not a quote, and the dollar amount is an estimate.
       </p>
+      {!directory && !loading ? (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>Try:</span>
+          {EXAMPLE_PLACES.map((place) => (
+            <button
+              key={place}
+              type="button"
+              onClick={() => {
+                setQuery(place);
+                void lookup({ query: place });
+              }}
+              className="inline-flex min-h-11 items-center rounded-full bg-card px-3 font-semibold text-forest ring-1 ring-line hover:bg-forest-soft"
+            >
+              {place}
+            </button>
+          ))}
+        </p>
+      ) : null}
       <p role="status" className="mt-2 text-sm leading-relaxed text-ink">
-        {loading ? "Searching OpenStreetMap…" : shown.message}
+        {statusText}
       </p>
       {error ? (
         <p role="alert" className="mt-2 text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
-      {shown.source === "sample" ? (
+      {directory?.source === "sample" ? (
         <p className="mt-2 text-sm font-medium text-moss">Sample listings, not shops that agreed to quote.</p>
-      ) : (
+      ) : directory ? (
         <p className="mt-2 text-sm text-muted">
           Listings from OpenStreetMap. None of these shops has agreed to a price. © OpenStreetMap contributors.
         </p>
-      )}
+      ) : null}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <div
-          className="h-72 overflow-hidden rounded-2xl border border-line sm:h-96 lg:col-span-3"
-          role="region"
-          aria-label={mapLabel}
-        >
-          <BuyerMap offers={quotes} selectedId={activeId} onSelect={choose} origin={origin} />
-        </div>
-        {quotes.length === 0 ? (
-          <p className="text-sm leading-relaxed text-muted lg:col-span-2">
-            Nothing matched within 15 miles. Try a nearby city, or check the ZIP.
-          </p>
-        ) : (
-          <ol className="space-y-2 lg:col-span-2">
-            {quotes.map((quote) => {
-              const highest = quote.payout === best && quotes.length > 1;
-              const selectedRow = quote.buyer.id === activeId;
-              return (
-                <li
-                  key={quote.buyer.id}
-                  className={`rounded-xl border px-3 py-3 ${
-                    selectedRow ? "border-forest bg-forest-soft" : "border-line bg-paper"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={selectedRow}
-                    onClick={() => choose(quote.buyer.id)}
-                    className="w-full text-left"
+      {directory ? (
+        <div className="mt-4 grid gap-4 lg:grid-cols-5">
+          <div
+            className="h-72 overflow-hidden rounded-2xl border border-line sm:h-96 lg:col-span-3"
+            role="region"
+            aria-label={mapLabel}
+          >
+            <BuyerMap offers={quotes} selectedId={activeId} onSelect={choose} origin={directory.origin} />
+          </div>
+          {quotes.length === 0 ? (
+            <p className="text-sm leading-relaxed text-muted lg:col-span-2">
+              Nothing matched within 15 miles of {directory.origin.label}. Try a nearby city, or check the ZIP.
+            </p>
+          ) : (
+            <ol className="space-y-2 lg:col-span-2">
+              {quotes.map((quote) => {
+                const highest = quote.payout === best && quotes.length > 1;
+                const selectedRow = quote.buyer.id === activeId;
+                return (
+                  <li
+                    key={quote.buyer.id}
+                    className={`rounded-xl border px-3 py-3 ${
+                      selectedRow ? "border-forest bg-forest-soft" : "border-line bg-paper"
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-ink">{quote.buyer.name}</p>
-                        <p className="mt-1 inline-flex rounded-full bg-paper px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-line">
-                          {quote.buyer.source === "sample" ? "Sample listing" : "Listing"}
-                        </p>
-                        <p className="mt-1 text-sm text-muted">
-                          {buyerKindLabel(quote.buyer.kind)} · {quote.buyer.city} ·{" "}
-                          {formatMiles(quote.distanceMiles)}
-                        </p>
-                        {quote.buyer.address ? (
-                          <p className="mt-0.5 text-sm text-muted">{quote.buyer.address}</p>
+                    <button
+                      type="button"
+                      aria-pressed={selectedRow}
+                      onClick={() => choose(quote.buyer.id)}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink">{quote.buyer.name}</p>
+                          <p className="mt-1 inline-flex rounded-full bg-paper px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-line">
+                            {quote.buyer.source === "sample" ? "Sample listing" : "Listing"}
+                          </p>
+                          <p className="mt-1 text-sm text-muted">
+                            {buyerKindLabel(quote.buyer.kind)} · {quote.buyer.city} ·{" "}
+                            {formatMiles(quote.distanceMiles)}
+                          </p>
+                          {quote.buyer.address ? (
+                            <p className="mt-0.5 text-sm text-muted">{quote.buyer.address}</p>
                         ) : null}
                       </div>
                       <p className="shrink-0 text-right">
@@ -315,6 +330,7 @@ export function ShopSearch({
           </ol>
         )}
       </div>
+      ) : null}
     </div>
   );
 }

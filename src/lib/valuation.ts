@@ -1,3 +1,4 @@
+import type { UpdateStatus } from "@/lib/device-info";
 import { conditionLabel } from "@/lib/types";
 
 export type ValuationInput = {
@@ -8,6 +9,8 @@ export type ValuationInput = {
   quantity: number;
   /** Model year. Omitted years do not change the range. */
   year?: number | null;
+  /** Where the model sits on Google's ChromeOS update list, when it is on it. */
+  updateStatus?: UpdateStatus | null;
 };
 
 export type ValuationEstimate = {
@@ -89,6 +92,23 @@ function modelFactor(model: string): number {
   return 1;
 }
 
+/**
+ * Resale effect of Google's update cutoff. A Chromebook past its date no longer
+ * gets security updates, so districts cannot redeploy it and most buyers take
+ * it for parts. These are Recharge pricing rules, not market data.
+ */
+export function updateFactor(status: UpdateStatus | null | undefined): number {
+  if (status === "ended") return 0.45;
+  if (status === "ending-soon") return 0.75;
+  return 1;
+}
+
+function updateNote(status: UpdateStatus | null | undefined): string {
+  if (status === "ended") return " Google has ended updates for this model, so the range is cut for parts value.";
+  if (status === "ending-soon") return " Google ends updates for this model within a year, so the range is lowered.";
+  return "";
+}
+
 function dollars(value: number): number {
   return Math.max(0, Math.round(value));
 }
@@ -105,6 +125,7 @@ export function mockEstimate(input: ValuationInput): ValuationEstimate {
     brandFactor(input.brand) *
     modelFactor(input.model) *
     yearFactor(input.year) *
+    updateFactor(input.updateStatus) *
     (CONDITION_FACTOR[input.condition] ?? CONDITION_FACTOR.unknown);
   const midpoint = dollars(unit * quantity);
   const low = dollars(midpoint * 0.82);
@@ -123,7 +144,7 @@ export function mockEstimate(input: ValuationInput): ValuationEstimate {
     midpoint,
     summary: `Demo range for ${quantity} ${what}${
       input.year ? ` from about ${input.year}` : ""
-    }. The price comes from device type, brand, model, year, and condition rules, not a live market feed.`,
+    }.${updateNote(input.updateStatus)} The price comes from device type, brand, model, year, update, and condition rules, not a live market feed.`,
   };
 }
 
