@@ -56,6 +56,8 @@ export function ImpactChart({ points }: { points: ImpactPoint[] }) {
                 height={barHeight}
                 rx="6"
                 fill={latest ? "#d6f26a" : "#0f5c3d"}
+                stroke={latest ? "#0f5c3d" : "none"}
+                strokeWidth={latest ? 2 : 0}
               />
               <text
                 x={x + barWidth / 2}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Field } from "@/components/field";
-import { btnPrimary, card, container, inputClass } from "@/components/ui";
+import { btnPrimary, card, container, describedBy, focusRing, inputClass } from "@/components/ui";
 import { useAccount } from "@/lib/account";
 import { ACCOUNT_SETUP_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -56,23 +56,24 @@ export default function SchoolPage() {
               : "Sign in and create a school first."}
         </p>
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-          <Field id="staff_email" label="Staff email" required>
+          <Field id="staff_email" label="Staff email" required error={error ?? undefined}>
             <input
               id="staff_email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={describedBy("staff_email", false, Boolean(error))}
               className={inputClass(Boolean(error))}
             />
           </Field>
-          {error ? (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {error}
-            </p>
-          ) : null}
           {link ? (
             <p className="break-all rounded-lg bg-forest-soft px-3 py-2 text-sm text-ink">
-              Invite link: <a href={link}>{link}</a>
+              Invite link:{" "}
+              <a href={link} className={`font-semibold text-forest underline ${focusRing}`}>
+                {link}
+              </a>
             </p>
           ) : null}
           <button type="submit" className={`${btnPrimary} w-full`} disabled={pending || !account.schoolId}>
@@ -80,7 +81,7 @@ export default function SchoolPage() {
           </button>
         </form>
         <p className="mt-4 text-sm">
-          <Link href="/onboarding" className="font-semibold text-forest underline">
+          <Link href="/onboarding" className={`inline-flex min-h-11 items-center font-semibold text-forest underline ${focusRing}`}>
             School setup
           </Link>
         </p>
