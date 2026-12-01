@@ -59,6 +59,13 @@ describe("market quotes", () => {
     expect(quote.median).toBeNull();
   });
 
+  it("does not price an unknown condition from working sales", () => {
+    const quote = quoteMarket({ brand: "Dell", model: "Chromebook 3100", condition: "unknown" }, "2026-11-30", catalog);
+    expect(quote.resaleCount).toBe(0);
+    expect(quote.median).toBeNull();
+    expect(quote.weightLb).toBe(2.85);
+  });
+
   it("does not match a different model or invent a price", () => {
     const quote = quoteMarket({ brand: "Dell", model: "Chromebook 3110", condition: "working" }, "2026-11-30", catalog);
     expect(quote.resaleCount).toBe(0);

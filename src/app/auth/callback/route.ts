@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { authErrorMessage, readAuthLink } from "@/lib/auth-redirect";
+import { acceptSignInPost, authErrorMessage, readAuthLink } from "@/lib/auth-redirect";
 import { createAuthServerClient } from "@/lib/supabase-server";
 
 function loginRedirect(request: NextRequest, params: URLSearchParams) {
@@ -34,6 +34,20 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const form = await request.formData();
+  const allowed = acceptSignInPost({
+    requestUrl: request.url,
+    origin: request.headers.get("origin"),
+    referer: request.headers.get("referer"),
+    confirm: String(form.get("confirm") ?? ""),
+  });
+  if (!allowed) {
+    return loginRedirect(
+      request,
+      new URLSearchParams({
+        error: "Sign-in was not started from this site. Open the email link and press Finish sign-in.",
+      }),
+    );
+  }
   const code = String(form.get("code") ?? "");
   const tokenHash = String(form.get("token_hash") ?? "");
   const otpType = String(form.get("type") ?? "");

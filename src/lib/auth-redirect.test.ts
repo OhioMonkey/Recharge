@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PRODUCTION_ORIGIN,
+  acceptSignInPost,
   authCallbackUrl,
   authErrorMessage,
   isSixDigitCode,
@@ -57,5 +58,42 @@ describe("auth link params", () => {
 
   it("explains a missing PKCE verifier", () => {
     expect(authErrorMessage("both auth code and code verifier should be non-empty")).toMatch(/6-digit code/);
+  });
+});
+
+describe("sign-in post", () => {
+  const requestUrl = "https://recharge-deskside.vercel.app/auth/callback";
+
+  it("accepts Finish sign-in from this site", () => {
+    expect(
+      acceptSignInPost({
+        requestUrl,
+        origin: "https://recharge-deskside.vercel.app",
+        referer: null,
+        confirm: "1",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects a cross-site form that posts someone else's code", () => {
+    expect(
+      acceptSignInPost({
+        requestUrl,
+        origin: "https://evil.example",
+        referer: "https://evil.example/trap",
+        confirm: "1",
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects a same-site post that did not press Finish sign-in", () => {
+    expect(
+      acceptSignInPost({
+        requestUrl,
+        origin: "https://recharge-deskside.vercel.app",
+        referer: null,
+        confirm: null,
+      }),
+    ).toBe(false);
   });
 });

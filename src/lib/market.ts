@@ -103,13 +103,18 @@ export function quoteMarket(
   today = utcDay(),
   catalogData: MarketCatalog = data,
 ): MarketQuote {
-  const condition = input.condition === "damaged" || input.condition === "parts_only" ? input.condition : "working";
-  const matched = catalogData.sales.filter(
-    (sale) =>
-      modelMatches(sale.match, input.brand, input.model) &&
-      sale.condition === condition &&
-      withinWindow(sale.observed_on, today, COMP_WINDOW_DAYS),
-  );
+  const condition =
+    input.condition === "working" || input.condition === "damaged" || input.condition === "parts_only"
+      ? input.condition
+      : null;
+  const matched = condition
+    ? catalogData.sales.filter(
+        (sale) =>
+          modelMatches(sale.match, input.brand, input.model) &&
+          sale.condition === condition &&
+          withinWindow(sale.observed_on, today, COMP_WINDOW_DAYS),
+      )
+    : [];
   const resale = matched.filter((sale) => sale.kind === "resale");
   const buybacks = matched.filter((sale) => sale.kind === "buyback");
   const prices = resale.map((sale) => sale.price_usd).sort((a, b) => a - b);

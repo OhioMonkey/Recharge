@@ -45,6 +45,29 @@ export function isSixDigitCode(value: string): boolean {
   return /^\d{6}$/.test(value.trim());
 }
 
+/** A sign-in POST is accepted only from this site, after the person presses Finish sign-in. */
+export function acceptSignInPost(input: {
+  requestUrl: string;
+  origin: string | null;
+  referer: string | null;
+  confirm: string | null;
+}): boolean {
+  if (input.confirm !== "1") return false;
+  let expected: string;
+  try {
+    expected = new URL(input.requestUrl).origin;
+  } catch {
+    return false;
+  }
+  const source = input.origin?.trim() || input.referer?.trim() || "";
+  if (!source) return false;
+  try {
+    return new URL(source).origin === expected;
+  } catch {
+    return false;
+  }
+}
+
 export function authErrorMessage(raw: string): string {
   const text = raw.replace(/\+/g, " ").trim();
   if (!text) return "Sign-in did not complete.";

@@ -131,6 +131,7 @@ export function LoginForm() {
             This browser received a sign-in link. Finish here so the one-time code is used by you, not by an email
             scanner that opens links first.
           </p>
+          <input type="hidden" name="confirm" value="1" />
           {link.code ? <input type="hidden" name="code" value={link.code} /> : null}
           {link.tokenHash ? <input type="hidden" name="token_hash" value={link.tokenHash} /> : null}
           {link.otpType ? <input type="hidden" name="type" value={link.otpType} /> : null}
