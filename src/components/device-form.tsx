@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { DemoSteps } from "@/components/demo-steps";
 import { Field } from "@/components/field";
 import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
@@ -100,6 +101,7 @@ export function DeviceForm() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [wiped, setWiped] = useState(false);
   const [sameUnits, setSameUnits] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -372,8 +374,14 @@ export function DeviceForm() {
     if (Object.keys(next).length > 0) {
       const order = ["deviceType", "condition", "quantity", "brand", "model", "year", "serial", "assetTag", "notes"] as const;
       const first = order.find((key) => next[key]);
-      if (first === "deviceType") document.getElementById("device_type")?.focus();
-      else if (first) document.getElementById(first)?.focus();
+      const hidden = next.year || next.serial || next.assetTag || next.notes;
+      if (hidden) setDetailsOpen(true);
+      const ids: Partial<Record<(typeof order)[number], string>> = {
+        deviceType: "device_type",
+        assetTag: "asset_tag",
+      };
+      // Wait a tick so a field inside the district-record section is open before focus.
+      if (first) setTimeout(() => document.getElementById(ids[first] ?? first)?.focus(), 0);
       return null;
     }
     return { quantity: Number(form.quantity) };
@@ -674,8 +682,19 @@ export function DeviceForm() {
 
   const fileClass = "sr-only";
 
+  const demoStep = requestedName
+    ? 5
+    : selectedBuyerId
+      ? 4
+      : result
+        ? 3
+        : photoFile || identification
+          ? 2
+          : 1;
+
   return (
     <div>
+      <DemoSteps current={demoStep} />
       <form onSubmit={onEstimate} className="mt-8 space-y-6" noValidate>
         <section aria-labelledby="photo-heading" className={`${card} p-5 sm:p-6`}>
           <h2 id="photo-heading" className="font-display text-3xl font-semibold tracking-tight text-ink">
@@ -904,6 +923,42 @@ export function DeviceForm() {
                 placeholder="Chromebook 3100"
               />
             </Field>
+            <Field
+              id="quantity"
+              label="Quantity"
+              required
+              hint="How many in this batch. The range and the pounds cover all of them."
+              error={errors.quantity}
+            >
+              <input
+                id="quantity"
+                name="quantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                step={1}
+                required
+                value={form.quantity}
+                onChange={(event) => update("quantity", event.target.value)}
+                aria-invalid={errors.quantity ? true : undefined}
+                aria-describedby={describedBy("quantity", true, Boolean(errors.quantity))}
+                className={inputClass(Boolean(errors.quantity))}
+              />
+            </Field>
+          </div>
+          <details
+            className="group mt-5 rounded-xl border border-line bg-card"
+            open={detailsOpen}
+            onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+          >
+            <summary className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold text-ink ${focusRing}`}>
+              <span>District record and fees <span className="font-normal text-muted">(optional)</span></span>
+              <span aria-hidden="true" className="text-muted transition group-open:rotate-180">⌄</span>
+            </summary>
+            <p className="px-4 text-sm leading-relaxed text-muted">
+              Serial, asset tag, approver, wipe confirmation, receipt, fees, and notes. Fill these in now or later. They never reach a buyer.
+            </p>
+          <div className="grid gap-5 p-4 sm:grid-cols-2">
             <Field id="year" label="Estimated year" hint="Optional. From the photo, if a year was visible." error={errors.year}>
               <input
                 id="year"
@@ -1024,30 +1079,8 @@ export function DeviceForm() {
                 className={inputClass()}
               />
             </Field>
-            <Field
-              id="quantity"
-              label="Quantity"
-              required
-              hint="How many in this batch. The range and the pounds cover all of them."
-              error={errors.quantity}
-            >
-              <input
-                id="quantity"
-                name="quantity"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                step={1}
-                required
-                value={form.quantity}
-                onChange={(event) => update("quantity", event.target.value)}
-                aria-invalid={errors.quantity ? true : undefined}
-                aria-describedby={describedBy("quantity", true, Boolean(errors.quantity))}
-                className={inputClass(Boolean(errors.quantity))}
-              />
-            </Field>
-          </div>
-          <div className="mt-5">
+            </div>
+            <div className="px-4 pb-4">
             <Field id="notes" label="Notes" hint="Optional. Cracked lid, missing cable, cart 4." error={errors.notes}>
               <textarea
                 id="notes"
@@ -1061,7 +1094,8 @@ export function DeviceForm() {
                 placeholder="Missing cable, cracked screen, still boots…"
               />
             </Field>
-          </div>
+            </div>
+          </details>
         </section>
 
         {estimateError ? (

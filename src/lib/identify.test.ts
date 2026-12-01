@@ -70,7 +70,7 @@ describe("identifyFromPhoto", () => {
         source: "demo",
         uncertain: true,
       });
-      expect(sample.message).toContain("Sample estimate – AI identification unavailable");
+      expect(sample.message).toContain("Sample estimate (photo not read)");
       expect(sample.message.toLowerCase()).not.toContain("dell");
       expect(sample.message.toLowerCase()).not.toContain("chromebook");
       expect(`${sample.brand} ${sample.model}`.trim()).toBe("");
@@ -92,10 +92,10 @@ describe("identifyFromPhoto", () => {
       confidence: null,
     });
     expect(noticed.message.startsWith(SAMPLE_ESTIMATE_LABEL)).toBe(true);
-    expect(noticed.message).toContain("AI_GATEWAY_API_KEY");
+    expect(noticed.message).not.toMatch(/AI_GATEWAY|credits|Vercel/);
     expect(noticed.message).toContain(GATEWAY_SETUP_NOTICE.slice(0, 40));
-    expect(identificationFailureNotice(new Error("insufficient credits"))).toContain("credits");
-    expect(identificationFailureNotice(new Error("something else"))).toContain("could not read");
+    expect(identificationFailureNotice(new Error("insufficient credits"))).toBe(GATEWAY_SETUP_NOTICE);
+    expect(identificationFailureNotice(new Error("something else"))).toContain("could not be read");
   });
 
   it("badges filename guesses and low-confidence reads", () => {

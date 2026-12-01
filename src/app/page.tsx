@@ -10,9 +10,9 @@ import { exampleCloset } from "@/lib/example-closet";
 import { formatCurrency, formatPounds } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "The closet still has a price",
+  title: { absolute: "Recharge: turn your school's old devices into money, not e-waste" },
   description:
-    "See what one fictional school closet is worth under Recharge demo rules, then try the sample Chromebook batch.",
+    "Recharge helps schools photograph retired Chromebooks, laptops and chargers, record the data wipe, and sell them to nearby refurbishers instead of the landfill.",
 };
 
 const closet = exampleCloset();
@@ -49,6 +49,21 @@ const STEPS = [
   },
 ] as const;
 
+const TRUST = [
+  {
+    title: "Wiped first",
+    body: "Staff confirm student accounts were removed before anything leaves the building. Recharge records who confirmed it.",
+  },
+  {
+    title: "A record for the district",
+    body: "Serial, asset tag, approver, and pickup receipt stay on the school log. Export it as a file any time.",
+  },
+  {
+    title: "Private by default",
+    body: "Serial numbers and asset tags are never shown to a buyer. Shops see only type, brand, model, and condition.",
+  },
+] as const;
+
 function pluralType(type: string): string {
   const lower = type.toLowerCase();
   return lower.endsWith("s") ? lower : `${lower}s`;
@@ -79,7 +94,7 @@ export default function HomePage() {
         <div className={`${container} grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10`}>
           <div>
             <p className="recharge-rise inline-flex items-center rounded-full bg-lime px-3 py-1 text-xs font-bold tracking-[0.16em] text-ink uppercase">
-              Example closet
+              School e-waste, turned into revenue
             </p>
             <h1 className="recharge-rise mt-5 font-display text-[2.7rem] leading-[0.92] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-6xl lg:text-[4.35rem]">
               <span className="relative block w-fit text-forest">
@@ -92,7 +107,10 @@ export default function HomePage() {
               <span className="mt-1 block">is still in the closet.</span>
             </h1>
             <p className="recharge-rise mt-5 max-w-xl text-lg leading-relaxed text-ink" style={{ animationDelay: "80ms" }}>
-              The fictional cart at {closet.name} holds {closet.deviceUnits} devices: {mix}. Demo rules price that pile at {dollars}.
+              Recharge helps schools photograph retired Chromebooks, laptops, and chargers, record the data wipe, and sell them to nearby refurbishers instead of the landfill.
+            </p>
+            <p className="recharge-rise mt-3 max-w-xl text-base leading-relaxed text-muted" style={{ animationDelay: "100ms" }}>
+              Our example school&apos;s cart holds {closet.deviceUnits} devices ({mix}), worth about {dollars}.
             </p>
             <div
               className="recharge-rise mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
@@ -102,21 +120,27 @@ export default function HomePage() {
               <SnapPhotoButton variant="secondary" />
             </div>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
-              Try the demo batch opens one sample Chromebook photo. No account and no API key. The clock starts at the photo.
+              No account needed. The demo loads one sample Chromebook photo and walks you from photo to offer.
             </p>
             <Link href="/login" prefetch className={`${btnGhost} mt-2 w-fit`}>
               Start a school account
             </Link>
+            <p className="mt-4 max-w-xl text-xs leading-relaxed text-muted">
+              Example school and shop prices are sample data from our pricing rules, not live bids.{" "}
+              <Link href="/about" prefetch className={`rounded-sm underline underline-offset-4 ${focusRing}`}>
+                How the numbers work
+              </Link>
+            </p>
           </div>
           <div className="recharge-rise min-w-0" style={{ animationDelay: "180ms" }}>
             <p className="mb-4 text-sm font-semibold tracking-[0.14em] text-moss uppercase">
-              Demo preview · one Chromebook
+              One Chromebook from the demo
             </p>
             <div aria-hidden="true">
               <HeroShowcase />
             </div>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-              The card shows a single working Dell Chromebook. That range is separate from the {dollars} closet total.
+              The same device and price you&apos;ll see when you try the demo.
             </p>
           </div>
         </div>
@@ -146,7 +170,7 @@ export default function HomePage() {
             <div>
               <dt className="font-display text-5xl font-semibold tracking-tight text-lime">{closet.deviceUnits}</dt>
               <dd className="mt-3 text-sm leading-relaxed text-white">
-                devices in the {closet.name} example. Fictional inventory, built into the app.
+                devices in our example school&apos;s closet.
               </dd>
             </div>
             <div>
@@ -154,7 +178,7 @@ export default function HomePage() {
                 {formatPounds(closet.pounds)}
               </dt>
               <dd className="mt-3 text-sm leading-relaxed text-white">
-                <p>typical weight of that example closet, from the published type weights on the about page.</p>
+                <p>typical weight of that closet, from published device weights.</p>
                 <Link href="/about" prefetch className={`${linkOnForest} inline-flex min-h-11 items-center`}>
                   How the factors work
                 </Link>
@@ -170,7 +194,7 @@ export default function HomePage() {
             Photo to pickup
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-            Previews of the scan, the demo estimate, nearby shops, the impact view, and an offer. Figures inside the cards are demo ranges.
+            Snap it, see what it&apos;s worth, compare nearby shops, track the impact, and accept an offer.
           </p>
         </div>
         <ScreenMarquee />
@@ -201,7 +225,7 @@ export default function HomePage() {
             Saved on this browser
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-            Devices logged, verified reuse, and net payout start at zero until a batch is saved here. The {dollars} above is the labeled example closet. Pounds and CO2e on a saved device stay estimates until a scale or a study replaces them.
+            Everything you log stays in this browser. These start at zero and fill in as you save devices.
           </p>
           <MeasuredPanel />
         </div>
@@ -216,9 +240,14 @@ export default function HomePage() {
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-white">
             The first proof is a single closet. Name the devices, record the wipe, and ask one shop for a real price.
           </p>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-white">
-            A quote from a refurbisher or a school IT lead will be printed here in their words, after they say it.
-          </p>
+          <ul className="mt-8 grid max-w-3xl gap-4 sm:grid-cols-3">
+            {TRUST.map((item) => (
+              <li key={item.title} className="rounded-2xl bg-white/10 p-5 ring-1 ring-white/15">
+                <h3 className="font-display text-xl font-semibold text-lime">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white">{item.body}</p>
+              </li>
+            ))}
+          </ul>
           <div className="mt-8">
             <JudgeDemoButton className={heroOnForest} />
           </div>
