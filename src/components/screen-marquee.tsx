@@ -17,14 +17,6 @@ const FORWARD = [
   { key: "offer", Frame: OfferMock },
 ] as const;
 
-const REVERSE = [
-  { key: "map", Frame: BuyerMapMock },
-  { key: "offer", Frame: OfferMock },
-  { key: "scan", Frame: ScanCardMock },
-  { key: "value", Frame: ValueRevealMock },
-  { key: "impact", Frame: DashboardMock },
-] as const;
-
 type Card = (typeof FORWARD)[number];
 
 function readTranslateX(element: HTMLElement): number {
@@ -167,7 +159,6 @@ export function ScreenMarquee() {
       aria-label="Scrolling previews of Recharge. Motion pauses while this strip is hovered or focused."
     >
       <MarqueeRow cards={FORWARD} direction="forward" speed={46} />
-      <MarqueeRow cards={REVERSE} direction="reverse" speed={28} />
     </div>
   );
 }
