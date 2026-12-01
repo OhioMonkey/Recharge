@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 import { btnAccent, btnPrimary, focusRing } from "@/components/ui";
 import { stagePhotoForLog } from "@/lib/photo-handoff";
 
-const heroButton = `recharge-press inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-[0_18px_40px_-24px_rgba(15,92,61,0.85)] hover:bg-moss focus-within:outline-none focus-within:ring-2 focus-within:ring-lime focus-within:ring-offset-2 focus-within:ring-offset-paper sm:w-auto ${focusRing}`;
+const fileFocus =
+  "has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-paper";
+
+const heroButton = `recharge-press inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-[0_18px_40px_-24px_rgba(15,92,61,0.85)] hover:bg-moss sm:w-auto ${focusRing} ${fileFocus} has-[:focus-visible]:ring-lime`;
 
 export function SnapPhotoButton({
   variant = "primary",
@@ -22,7 +25,11 @@ export function SnapPhotoButton({
   }, [router]);
   const [error, setError] = useState<string | null>(null);
   const className =
-    variant === "hero" ? heroButton : variant === "accent" ? btnAccent : btnPrimary;
+    variant === "hero"
+      ? heroButton
+      : variant === "accent"
+        ? `${btnAccent} ${fileFocus} has-[:focus-visible]:ring-lime`
+        : `${btnPrimary} ${fileFocus} has-[:focus-visible]:ring-forest`;
 
   async function onFile(file: File | undefined) {
     if (!file || busy) return;

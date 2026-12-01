@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { SampleSchoolActions } from "@/components/sample-school-actions";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { btnPrimary, btnSecondary, card, focusRing } from "@/components/ui";
 import { formatCurrency, formatWhen } from "@/lib/format";
 import { advanceOffer, listOffers, nextOfferStatus, offerActionLabel, offerSource, offerStatusLabel, setOfferQuote } from "@/lib/offers";
 import { SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
@@ -229,7 +229,7 @@ export function OffersBoard() {
                         inputMode="decimal"
                         value={quoteAmount}
                         onChange={(event) => setQuoteAmount(event.target.value)}
-                        className="w-28 rounded-lg border border-line px-2 py-2 text-sm"
+                        className={`min-h-11 w-28 rounded-lg border border-line bg-card px-3 text-sm ${focusRing}`}
                       />
                       <button type="submit" className={btnSecondary} disabled={busy}>
                         {busy ? "Saving…" : "Save quote"}

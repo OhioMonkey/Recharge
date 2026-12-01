@@ -215,7 +215,8 @@ function Bar({
   tone: "forest" | "moss" | "lime";
 }) {
   const width = max > 0 && value > 0 ? Math.max(6, Math.round((value / max) * 100)) : 0;
-  const fill = tone === "lime" ? "bg-lime" : tone === "moss" ? "bg-moss" : "bg-forest";
+  const fill =
+    tone === "lime" ? "bg-lime ring-1 ring-inset ring-forest" : tone === "moss" ? "bg-moss" : "bg-forest";
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-sm">

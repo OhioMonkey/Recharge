@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { container } from "@/components/ui";
+import { container, focusRing } from "@/components/ui";
 import { DEVICE_WEIGHT_LBS, RECYCLE_SHARE, REUSE_CO2E_KG } from "@/lib/impact";
 
 export const metadata: Metadata = {
@@ -75,7 +75,10 @@ export default function AboutPage() {
           ))}
         </ol>
         <p className="mt-6 text-sm text-muted">
-          <Link href="/log" className="font-semibold text-forest underline">
+          <Link
+            href="/log"
+            className={`inline-flex min-h-11 items-center font-semibold text-forest underline ${focusRing}`}
+          >
             Snap a photo
           </Link>{" "}
           to try the path. Shops on the map come from OpenStreetMap. If that lookup fails, the map labels a fictional Menlo Park sample.
