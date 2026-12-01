@@ -8,7 +8,6 @@ import {
   directoryMessage,
   nearestBuyers,
   overpassQuery,
-  sampleDirectory,
   viewboxAround,
   type NominatimHit,
   type OverpassElement,
@@ -23,7 +22,7 @@ const OVERPASS_ENDPOINTS = [
   "https://overpass.private.coffee/api/interpreter",
 ];
 
-const NOMINATIM_QUERIES = ["computer repair", "electronics recycling", "computer shop", "cell phone repair"];
+const NOMINATIM_QUERIES = ["electronics recycling", "e-waste", "computer repair", "cell phone repair", "computer shop"];
 
 const SUCCESS_TTL_MS = 10 * 60 * 1000;
 const EMPTY_TTL_MS = 2 * 60 * 1000;
@@ -104,34 +103,35 @@ async function geocode(query: string): Promise<PlaceOrigin> {
   };
 }
 
+/** Ask every Overpass mirror at once and keep the first good answer. */
 async function searchOverpass(origin: PlaceOrigin): Promise<Buyer[] | null> {
   const radiusMeters = SHOP_RADIUS_MILES * 1609.34;
   const query = overpassQuery(origin.lat, origin.lng, radiusMeters);
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Accept: "*/*",
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          "User-Agent": USER_AGENT,
-        },
-        body: new URLSearchParams({ data: query }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) continue;
-      const payload = (await response.json()) as { elements?: OverpassElement[] };
-      if (!payload || !Array.isArray(payload.elements)) continue;
-      const buyers = payload.elements
-        .map((element) => buyerFromOverpass(element, origin))
-        .filter((buyer): buyer is Buyer => buyer !== null);
-      return nearestBuyers(buyers, origin);
-    } catch {
-      continue;
-    }
+  const attempts = OVERPASS_ENDPOINTS.map(async (endpoint) => {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Accept: "*/*",
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "User-Agent": USER_AGENT,
+      },
+      body: new URLSearchParams({ data: query }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(7_000),
+    });
+    if (!response.ok) throw new Error(`Overpass responded ${response.status}.`);
+    const payload = (await response.json()) as { elements?: OverpassElement[] };
+    if (!payload || !Array.isArray(payload.elements)) throw new Error("Overpass sent no elements.");
+    const buyers = payload.elements
+      .map((element) => buyerFromOverpass(element, origin))
+      .filter((buyer): buyer is Buyer => buyer !== null);
+    return nearestBuyers(buyers, origin);
+  });
+  try {
+    return await Promise.any(attempts);
+  } catch {
+    return null;
   }
-  return null;
 }
 
 async function searchNominatimShops(origin: PlaceOrigin): Promise<Buyer[] | null> {
@@ -156,7 +156,6 @@ async function searchNominatimShops(origin: PlaceOrigin): Promise<Buyer[] | null
         const buyer = buyerFromNominatim(row as NominatimHit, origin);
         if (buyer) found.push(buyer);
       }
-      if (nearestBuyers(found, origin).length >= 8) break;
     } catch {
       continue;
     }
@@ -196,7 +195,12 @@ export async function searchPlaces(input: {
   const cached = readCache(key);
   if (cached) return directoryForOrigin(cached, origin);
 
-  const overpass = await searchOverpass(origin);
+  // Run both sources at once. The map query is richer, place search is the fallback,
+  // so a slow Overpass mirror no longer adds its timeout to every search.
+  const [overpass, nominatimShops] = await Promise.all([
+    searchOverpass(origin),
+    searchNominatimShops(origin),
+  ]);
   if (overpass && overpass.length > 0) {
     const directory: PlaceDirectory = {
       source: "openstreetmap",
@@ -209,7 +213,6 @@ export async function searchPlaces(input: {
     return directory;
   }
 
-  const nominatimShops = await searchNominatimShops(origin);
   if (nominatimShops && nominatimShops.length > 0) {
     const directory: PlaceDirectory = {
       source: "openstreetmap",
@@ -234,7 +237,8 @@ export async function searchPlaces(input: {
     return directory;
   }
 
-  return sampleDirectory(
-    `OpenStreetMap did not respond for ${origin.label}, so these are fictional sample shops around Menlo Park. Names, addresses, and payouts are not live offers.`,
+  // No made-up shops: say the directory is busy so the school can try again.
+  throw new PlaceQueryError(
+    `OpenStreetMap did not answer for ${origin.label}. Try again in a moment.`,
   );
 }

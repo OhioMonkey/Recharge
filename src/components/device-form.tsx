@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { DemoSteps } from "@/components/demo-steps";
+import { DeviceFacts } from "@/components/device-facts";
 import { Field } from "@/components/field";
 import { ValuationResults } from "@/components/valuation-results";
 import { btnPrimary, btnSecondary, card, describedBy, focusRing, inputClass } from "@/components/ui";
@@ -10,6 +11,7 @@ import { quoteBuyers, type BuyerQuote } from "@/lib/buyers";
 import { isHeic, preparePhoto } from "@/lib/compress-image";
 import { finishBatchTimer } from "@/lib/batch-timer";
 import { useAccount } from "@/lib/account";
+import { chromeOsModelsFor, findChromeOsDevice } from "@/lib/device-info";
 import { addDevice, patchDevice, uploadDevicePhoto } from "@/lib/devices";
 import { formatRange } from "@/lib/format";
 import { identifyPreparedPhoto } from "@/lib/identify-client";
@@ -93,6 +95,19 @@ function wait(ms: number) {
 
 function looksLikeImage(file: File) {
   return file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|heic|bmp)$/i.test(file.name);
+}
+
+function noSubscribe() {
+  return () => {};
+}
+
+function clientMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function serverMonth(): string | null {
+  return null;
 }
 
 export function DeviceForm() {
@@ -193,7 +208,12 @@ export function DeviceForm() {
     );
   }, []);
 
-  const publishEstimate = useCallback(async (input: ValuationInput, scanId: number | null) => {
+  const publishEstimate = useCallback(async (raw: ValuationInput, scanId: number | null) => {
+    // Every estimate path checks the model against Google's ChromeOS update list.
+    const input: ValuationInput = {
+      ...raw,
+      updateStatus: findChromeOsDevice(raw.brand, raw.model)?.status ?? null,
+    };
     const estimate = await estimateValue(input);
     const quotes = await quoteBuyers(input, estimate);
     if (scanId != null && scanRef.current !== scanId) return;
@@ -288,6 +308,13 @@ export function DeviceForm() {
   }, []);
 
   const uncertain = identification ? isUncertainIdentification(identification) : false;
+  // The current month is read on the client only, so the prerendered page stays stable.
+  const thisMonth = useSyncExternalStore(noSubscribe, clientMonth, serverMonth);
+  const chromeOs = useMemo(
+    () => (thisMonth ? findChromeOsDevice(form.brand, form.model, new Date(`${thisMonth}-01T12:00:00`)) : null),
+    [form.brand, form.model, thisMonth],
+  );
+  const modelSuggestions = useMemo(() => chromeOsModelsFor(form.brand), [form.brand]);
   const photoBadge = identification ? identificationBadge(identification) : null;
 
   useEffect(() => {
@@ -673,6 +700,7 @@ export function DeviceForm() {
           const year = parsedYear();
           return year === false ? null : year;
         })(),
+        updateStatus: chromeOs?.status ?? null,
       })
     : null;
   const sampleBody =
@@ -921,8 +949,19 @@ export function DeviceForm() {
                 aria-describedby={describedBy("model", true, Boolean(errors.model))}
                 className={inputClass(Boolean(errors.model))}
                 placeholder="Chromebook 3100"
+                list={modelSuggestions.length > 0 ? "chromeos-models" : undefined}
               />
+              {modelSuggestions.length > 0 ? (
+                <datalist id="chromeos-models">
+                  {modelSuggestions.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              ) : null}
             </Field>
+            <div className="sm:col-span-2">
+              <DeviceFacts brand={form.brand} model={form.model} match={chromeOs} />
+            </div>
             <Field
               id="quantity"
               label="Quantity"
