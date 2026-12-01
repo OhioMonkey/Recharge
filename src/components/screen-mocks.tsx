@@ -48,11 +48,13 @@ function ScanPreview() {
 export function ValueRevealMock({ roomy = false }: { roomy?: boolean }) {
   return (
     <BrowserChrome url="recharge.school/log">
-      <div className={`px-6 py-7 sm:px-8 ${roomy ? "sm:py-10 lg:min-h-[300px] lg:pr-72" : ""}`}>
+      <div className={`px-6 py-7 sm:px-8 ${roomy ? "sm:py-9 lg:min-h-[240px]" : ""}`}>
         <p className="text-[11px] font-semibold tracking-[0.16em] text-moss uppercase">
           Demo estimate
         </p>
-        <p className="mt-2 font-display text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
+        <p
+          className={`mt-2 font-display font-semibold tracking-tight text-ink ${roomy ? "text-4xl leading-none whitespace-nowrap sm:text-5xl" : "text-5xl sm:text-6xl"}`}
+        >
           {formatCurrency(110)}–{formatCurrency(158)}
         </p>
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
@@ -204,11 +206,11 @@ export function ScanCardMock() {
 
 export function HeroShowcase() {
   return (
-    <div className="relative mx-auto max-w-5xl lg:pb-12">
+    <div className="relative mx-auto max-w-5xl lg:pb-56">
       <div className="recharge-rise" style={{ animationDelay: "120ms" }}>
         <ValueRevealMock roomy />
       </div>
-      <div className="mt-6 flex justify-center lg:absolute lg:right-8 lg:bottom-0 lg:mt-0">
+      <div className="recharge-float mt-6 flex justify-center lg:absolute lg:top-60 lg:right-1 lg:mt-0">
         <ScanPhoneMock />
       </div>
     </div>
