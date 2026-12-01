@@ -68,6 +68,7 @@ function deviceMeta(device: Device): string {
 
 function deviceValue(device: Device): string {
   if (device.value_low != null && device.value_high != null) {
+    if (device.value_low === 0 && device.value_high === 0) return "No sales on file";
     return formatRange(device.value_low, device.value_high);
   }
   return formatCurrency(device.estimated_value);

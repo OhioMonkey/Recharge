@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BuyerMap } from "@/components/buyer-map";
 import { btnPrimary, btnSecondary, inputClass } from "@/components/ui";
 import { buyerKindLabel, quoteBuyersAt, type BuyerQuote } from "@/lib/buyers";
-import { formatCurrency, formatMiles } from "@/lib/format";
+import { formatMiles } from "@/lib/format";
 import { takeLatest } from "@/lib/lookup-generation";
 import { fetchPlaceDirectory } from "@/lib/place-client";
 import type { PlaceDirectory } from "@/lib/places";
@@ -162,7 +162,6 @@ export function ShopSearch({
 
   const activeId = selectedId ?? localSelected;
   const choose = onSelect ?? setLocalSelected;
-  const best = quotes.reduce((max, quote) => Math.max(max, quote.payout), 0);
   const mapLabel = directory ? `Map of shops near ${directory.origin.label}` : "Map";
   const statusText = loading
     ? "Searching OpenStreetMap for repair shops, recyclers, and computer stores…"
@@ -248,7 +247,6 @@ export function ShopSearch({
           ) : (
             <ol className="space-y-2 lg:col-span-2">
               {quotes.map((quote) => {
-                const highest = quote.payout === best && quotes.length > 1;
                 const selectedRow = quote.buyer.id === activeId;
                 return (
                   <li
@@ -277,10 +275,7 @@ export function ShopSearch({
                             <p className="mt-0.5 text-sm text-muted">{quote.buyer.address}</p>
                         ) : null}
                       </div>
-                      <p className="shrink-0 text-right">
-                        <span className="block text-xs font-semibold tracking-wide text-muted uppercase">Estimate</span>
-                        <span className="font-semibold text-forest tabular-nums">{formatCurrency(quote.payout)}</span>
-                      </p>
+                      <p className="shrink-0 text-right text-sm text-muted">No price from this shop</p>
                     </div>
                   </button>
                   {quote.buyer.website || quote.buyer.mapUrl || quote.buyer.phone ? (
@@ -312,18 +307,7 @@ export function ShopSearch({
                       ) : null}
                     </p>
                   ) : null}
-                  <p className="mt-2 text-sm text-muted">
-                  {quote.netPayout == null
-                    ? "Fees unknown. Net payout is not shown."
-                    : `Net after fees ${formatCurrency(quote.netPayout)}${
-                        quote.pickupFee != null ? ` · pickup ${formatCurrency(quote.pickupFee)}` : ""
-                      }${quote.otherFee != null ? ` · other ${formatCurrency(quote.otherFee)}` : ""}`}
-                </p>
-                  {highest ? (
-                    <p className="mt-2 inline-flex rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-ink">
-                      Highest estimate
-                    </p>
-                  ) : null}
+                  <p className="mt-2 text-sm text-muted">A listing is not a buyback offer.</p>
                 </li>
               );
             })}

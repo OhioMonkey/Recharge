@@ -88,7 +88,7 @@ export function ValuationResults({
       className={`${card} recharge-rise mt-8 scroll-mt-24 p-5 sm:p-6`}
     >
       <p className="text-sm font-semibold tracking-[0.14em] text-moss uppercase">
-        Demo estimate
+        {estimate.market ? "Resale comps" : "No comps"}
       </p>
       <h2
         id="estimate-heading"
@@ -96,21 +96,77 @@ export function ValuationResults({
         tabIndex={-1}
         className="mt-2 scroll-mt-28 font-display text-5xl font-semibold tracking-tight text-ink outline-none sm:text-6xl"
       >
-        {formatRange(estimate.low, estimate.high)}
+        {estimate.market && estimate.market.resaleCount > 0
+          ? formatRange(estimate.low, estimate.high)
+          : "No sales on file"}
       </h2>
-      <p className="mt-4 max-w-xl text-lg text-ink">
-        This device keeps {formatPounds(pounds)} out of the landfill.
-      </p>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-        Typical weight for a {deviceType.toLowerCase() || "device"}, not a scale reading.{" "}
-        {reuse
-          ? "Working devices are counted as reuse."
-          : "This condition is counted as recycling, which avoids less CO2e than reuse."}{" "}
-        {estimate.summary}
-      </p>
-      <p className="mt-3 text-sm text-ink">
-        Midpoint {formatCurrency(estimate.midpoint)} is what gets saved on the log.
-      </p>
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink">{estimate.summary}</p>
+      {estimate.market ? (
+        <div className="mt-4 space-y-3 text-sm leading-relaxed">
+          <p>
+            Price confidence: {estimate.market.priceConfidence}. Not 100% sure.
+            {estimate.market.resaleCount > 0
+              ? ` Based on ${estimate.market.resaleCount} sale${estimate.market.resaleCount === 1 ? "" : "s"}, last ${estimate.market.windowDays} days.`
+              : " No completed sales matched this model and condition."}
+          </p>
+          {estimate.market.resale.length > 0 ? (
+            <ul className="space-y-1">
+              {estimate.market.resale.map((sale) => (
+                <li key={sale.id}>
+                  Resale {formatCurrency(sale.price_usd)} on {sale.observed_on} from{" "}
+                  <a className="font-semibold text-forest underline" href={sale.source_url}>
+                    {sale.source_name}
+                  </a>
+                  . {sale.title}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div>
+            <p className="font-semibold text-ink">What a buyer has published</p>
+            {estimate.market.buybacks.length === 0 ? (
+              <p className="text-muted">No buyback offer is on file. A shop listing is not an offer.</p>
+            ) : (
+              <ul className="space-y-1">
+                {estimate.market.buybacks.map((sale) => (
+                  <li key={sale.id}>
+                    Buyer offer {formatCurrency(sale.price_usd)} on {sale.observed_on} from{" "}
+                    <a className="font-semibold text-forest underline" href={sale.source_url}>
+                      {sale.source_name}
+                    </a>
+                    .
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p>
+            {estimate.market.weightLb != null ? (
+              <>
+                Spec weight {formatPounds(estimate.market.weightLb)} each
+                {quantity > 1 ? `, ${formatPounds(estimate.market.weightLb * quantity)} for this batch` : ""}.{" "}
+                <a className="font-semibold text-forest underline" href={estimate.market.weightUrl ?? undefined}>
+                  Manufacturer spec
+                </a>
+                . {estimate.market.weightNote} Not a scale reading of this serial number.
+              </>
+            ) : (
+              <>No manufacturer spec weight is on file for this model, so a batch weight is not shown.</>
+            )}
+          </p>
+          <p className="text-muted">
+            {reuse
+              ? "Working condition is counted as reuse."
+              : "This condition is counted as recycling."}{" "}
+            Projected landfill weight for a {deviceType.toLowerCase() || "device"} is still {formatPounds(pounds)}, from a typical-weight table, not this spec.
+          </p>
+        </div>
+      ) : null}
+      {estimate.market && estimate.market.resaleCount > 0 ? (
+        <p className="mt-3 text-sm text-ink">
+          Median {formatCurrency(estimate.midpoint)} for this quantity is what gets saved on the log.
+        </p>
+      ) : null}
       {stale ? (
         <p className="mt-3 text-sm font-medium text-moss" role="status">
           Updating the estimate from the details you changed.
