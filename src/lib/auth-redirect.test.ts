@@ -6,6 +6,7 @@ import {
   authErrorMessage,
   isSixDigitCode,
   readAuthLink,
+  verifySignInCode,
 } from "@/lib/auth-redirect";
 
 describe("auth callback url", () => {
@@ -48,6 +49,25 @@ describe("auth link params", () => {
     const params = readAuthLink("", "#error=access_denied&error_description=Invalid+link");
     expect(params.error).toBe("access_denied");
     expect(authErrorMessage(params.errorDescription ?? "")).toBe("Invalid link");
+  });
+
+  it("checks an email code first, then a signup code for a new account", async () => {
+    const calls: string[] = [];
+    const result = await verifySignInCode(async (type) => {
+      calls.push(type);
+      return type === "email" ? { error: { message: "Token has expired or is invalid" } } : { error: null };
+    });
+    expect(calls).toEqual(["email", "signup"]);
+    expect(result.error).toBeNull();
+  });
+
+  it("stops after an email code succeeds", async () => {
+    const calls: string[] = [];
+    await verifySignInCode(async (type) => {
+      calls.push(type);
+      return { error: null };
+    });
+    expect(calls).toEqual(["email"]);
   });
 
   it("accepts only a 6-digit code", () => {

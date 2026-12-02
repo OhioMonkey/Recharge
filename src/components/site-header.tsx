@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { btnPrimary, btnSecondary, container, focusRing } from "@/components/ui";
+import { useAccount } from "@/lib/account";
 import { listDevices } from "@/lib/devices";
 import { downloadDeviceLog } from "@/lib/export-log";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -30,10 +31,20 @@ function navClass(active: boolean) {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const account = useAccount();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const open = openPath === pathname;
-  const sampleMode = !isSupabaseConfigured();
+  const sampleMode = !isSupabaseConfigured() || !account.email;
+  const signedIn = Boolean(account.email);
+
+  async function signOut() {
+    const supabase = getSupabase();
+    if (supabase) await supabase.auth.signOut();
+    router.push("/");
+    router.refresh();
+  }
 
   async function exportLog() {
     setExportNote(null);
@@ -80,9 +91,13 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 lg:flex">
           {sampleMode ? (
             <p className="rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
-              Saved only on this device
+              {account.email ? "Signed in · create a school to save there" : "Not signed in · saved in this browser"}
             </p>
-          ) : null}
+          ) : (
+            <p className="rounded-full bg-lime px-2.5 py-1 text-xs font-semibold text-ink">
+              {account.schoolName ?? "Your school"}
+            </p>
+          )}
           <button type="button" className={btnSecondary} onClick={() => void exportLog()}>
             Export log
             <span className="sr-only">. School log for district approval. Not a file for buyers.</span>
@@ -103,14 +118,20 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <Link
-            href="/login"
-            prefetch
-            aria-current={pathname === "/login" ? "page" : undefined}
-            className={`${btnPrimary} ml-2`}
-          >
-            Sign in
-          </Link>
+          {signedIn ? (
+            <button type="button" className={`${btnPrimary} ml-2`} onClick={() => void signOut()}>
+              Sign out
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              prefetch
+              aria-current={pathname === "/login" ? "page" : undefined}
+              className={`${btnPrimary} ml-2`}
+            >
+              Sign in
+            </Link>
+          )}
         </nav>
         <button
           type="button"
@@ -166,8 +187,12 @@ export function SiteHeader() {
               );
             })}
             {sampleMode ? (
-              <li className="px-3 py-1 text-xs font-semibold text-ink">Saved only on this device</li>
-            ) : null}
+              <li className="px-3 py-1 text-xs font-semibold text-ink">
+                {account.email ? "Signed in · create a school to save there" : "Not signed in · saved in this browser"}
+              </li>
+            ) : (
+              <li className="px-3 py-1 text-xs font-semibold text-ink">{account.schoolName ?? "Your school"}</li>
+            )}
             <li>
               <button type="button" className={`${btnSecondary} w-full`} onClick={() => void exportLog()}>
                 Export log
@@ -175,15 +200,21 @@ export function SiteHeader() {
               </button>
             </li>
             <li className="pt-2">
-              <Link
-                href="/login"
-                prefetch
-                aria-current={pathname === "/login" ? "page" : undefined}
-                className={`${btnPrimary} w-full`}
-                onClick={closeMenu}
-              >
-                Sign in
-              </Link>
+              {signedIn ? (
+                <button type="button" className={`${btnPrimary} w-full`} onClick={() => void signOut()}>
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  prefetch
+                  aria-current={pathname === "/login" ? "page" : undefined}
+                  className={`${btnPrimary} w-full`}
+                  onClick={closeMenu}
+                >
+                  Sign in
+                </Link>
+              )}
             </li>
           </ul>
       </nav>

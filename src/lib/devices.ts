@@ -87,8 +87,8 @@ export function writeStoredDevices(devices: Device[]) {
   if (typeof window === "undefined") {
     throw new Error("Sample data can only be changed in the browser.");
   }
-  if (getSupabase()) {
-    throw new Error("Sample mode is off because a school account is connected.");
+  if (deviceSource() === "supabase") {
+    throw new Error("Sample mode is off because this browser is signed in to a school.");
   }
   writeLocal(devices);
 }
@@ -130,7 +130,7 @@ export function deviceSource(): "supabase" | "local" {
 
 export async function listDevices(): Promise<Device[]> {
   const supabase = getSupabase();
-  if (!supabase) return readLocal();
+  if (!supabase || deviceSource() === "local") return readLocal();
 
   const { data, error } = await supabase
     .from("devices")
@@ -145,7 +145,7 @@ export async function addDevice(input: NewDevice): Promise<Device> {
   const record = deviceRecord(input);
   const supabase = getSupabase();
 
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     const device: Device = {
       ...record,
       id: crypto.randomUUID(),
@@ -209,7 +209,7 @@ export async function patchDevice(id: string, patch: Partial<NewDevice>): Promis
     ...(patch.value_high !== undefined ? { value_high: patch.value_high } : {}),
   };
 
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     const devices = readLocal();
     const current = devices.find((device) => device.id === id);
     if (!current) throw new Error("That device is no longer in this browser.");

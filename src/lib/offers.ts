@@ -154,15 +154,15 @@ export function writeStoredOffers(offers: Offer[]) {
   if (typeof window === "undefined") {
     throw new Error("Sample data can only be changed in the browser.");
   }
-  if (getSupabase()) {
-    throw new Error("Sample mode is off because a school account is connected.");
+  if (deviceSource() === "supabase") {
+    throw new Error("Sample mode is off because this browser is signed in to a school.");
   }
   writeLocal(offers);
 }
 
 export async function listOffers(): Promise<Offer[]> {
   const supabase = getSupabase();
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     return readLocal().sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
@@ -204,11 +204,11 @@ export async function addOffer(input: NewOffer): Promise<Offer> {
     notes: clean(safe.notes),
     wiped_attested: safe.wiped_attested === true,
     wiped_attested_at: safe.wiped_attested_at ?? null,
-    simulated: true,
+    simulated: safe.simulated !== false,
     uniform_lot: safe.uniform_lot ?? null,
   };
 
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     const offer: Offer = {
       ...record,
       id: crypto.randomUUID(),
@@ -233,7 +233,7 @@ export async function addOffer(input: NewOffer): Promise<Offer> {
 export async function advanceOffer(id: string): Promise<Offer> {
   const supabase = getSupabase();
 
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     const offers = readLocal();
     const current = offers.find((offer) => offer.id === id);
     if (!current) throw new Error("That offer is no longer in this browser.");
@@ -271,7 +271,7 @@ export async function setOfferQuote(id: string, amount: number): Promise<Offer> 
   if (!Number.isFinite(amount) || amount < 0) throw new Error("Enter the amount the shop quoted.");
   const now = new Date().toISOString();
   const supabase = getSupabase();
-  if (!supabase) {
+  if (!supabase || deviceSource() === "local") {
     const offers = readLocal();
     const current = offers.find((offer) => offer.id === id);
     if (!current) throw new Error("That offer is no longer in this browser.");
