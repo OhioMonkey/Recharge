@@ -45,6 +45,22 @@ export function isSixDigitCode(value: string): boolean {
   return /^\d{6}$/.test(value.trim());
 }
 
+type OtpResult = { error: { message: string } | null };
+
+/**
+ * The sign-in code is checked as an email OTP. A brand-new address can arrive
+ * as a signup confirmation instead, so that type is tried only after email fails.
+ */
+export async function verifySignInCode(
+  verify: (type: "email" | "signup") => Promise<OtpResult>,
+): Promise<OtpResult> {
+  const emailResult = await verify("email");
+  if (!emailResult.error) return emailResult;
+  const signupResult = await verify("signup");
+  if (!signupResult.error) return signupResult;
+  return emailResult;
+}
+
 /** A sign-in POST is accepted only from this site, after the person presses Finish sign-in. */
 export function acceptSignInPost(input: {
   requestUrl: string;

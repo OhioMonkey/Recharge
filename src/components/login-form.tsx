@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Field } from "@/components/field";
 import { btnPrimary, describedBy, inputClass } from "@/components/ui";
-import { authCallbackUrl, authErrorMessage, isSixDigitCode, readAuthLink } from "@/lib/auth-redirect";
+import { authCallbackUrl, authErrorMessage, isSixDigitCode, readAuthLink, verifySignInCode } from "@/lib/auth-redirect";
 import { ACCOUNT_SETUP_NOTE, SAMPLE_MODE_NOTE } from "@/lib/sample-mode";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -95,11 +95,13 @@ export function LoginForm() {
       return;
     }
     setPending(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email: trimmedEmail,
-      token: trimmedCode,
-      type: "email",
-    });
+    const { error } = await verifySignInCode((type) =>
+      supabase.auth.verifyOtp({
+        email: trimmedEmail,
+        token: trimmedCode,
+        type,
+      }),
+    );
     setPending(false);
     if (error) {
       setMessageTone("error");
