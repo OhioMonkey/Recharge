@@ -20,6 +20,26 @@ Press **Try the demo batch**. One sample Chromebook photo opens the log and star
 
 The validation quote on the home page is blank on purpose. It stays empty until a refurbisher or a school IT lead says it in their own words.
 
+## Screenshots
+
+Local run, with `.env.local` still the placeholders from `.env.example`, so the log stays in the browser.
+
+![Homepage. The headline is "$5,028 is still in the closet," next to the demo Chromebook preview.](docs/screenshots/homepage-desktop.webp)
+
+Homepage, about 1280 pixels wide.
+
+![Estimate step for the sample Dell Chromebook 3100. One completed sale at $19.99, price confidence low.](docs/screenshots/demo-batch-estimate.webp)
+
+After pressing Try the demo batch. The range is the one sale on file, and the confidence is low.
+
+![Dashboard after the school-record export. One device logged, time to export 2 seconds, and a working Dell Chromebook 3100 on the list.](docs/screenshots/dashboard-after-export.webp)
+
+The dashboard after the PDF and CSV school record left the browser. The clock on this run stopped at 2 seconds.
+
+![Homepage at phone width. The headline and Try the demo batch button are stacked.](docs/screenshots/homepage-phone.webp)
+
+The same homepage at about 390 pixels wide.
+
 ## How it works
 
 - A photo is compressed in the browser. With `AI_GATEWAY_API_KEY` or Vercel OIDC, a vision model suggests the type, brand, and model. Without a key, the form says so and uses the file name, marked uncertain.
